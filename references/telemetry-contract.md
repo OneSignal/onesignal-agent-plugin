@@ -74,7 +74,7 @@ verification helper both exist, because the prerequisites span both steps:
 
 - `ios` — the capability set, the permission request, and the extension: `UIBackgroundModes`
   `remote-notification`, the `aps-environment` entitlement, the pbxproj build settings,
-  the `requestPermission` call in the verification helper, the
+  the `requestPermission` call right after `OneSignal.initialize(...)`, the
   `OneSignalNotificationServiceExtension` target with `OneSignalExtension` linked, and the
   same App Group in both entitlements files. `ok` needs the structural self-check
   (`verify_integration.py --platform ios`) to pass `ios_nse_present` and
@@ -82,7 +82,9 @@ verification helper both exist, because the prerequisites span both steps:
   pbxproj format does not match and the capability toggle or the NSE target creation
   goes to the human in Xcode, or when one of those 2 rows still fails after a repair,
   report `fail capability_manual` at the hand-off and continue. Like `deferred` on the
-  credentials gate, this records a drop out of agent automation, not a skill stop.
+  credentials gate, this records a drop out of agent automation, not a skill stop. If
+  the human creates the target in the same run and the repair then passes both rows,
+  report `setup.platform_config ok` after the fail row; the 2 rows record the recovery.
 - `android` — the permission state: `INTERNET` present in the manifest, no manual
   `POST_NOTIFICATIONS` line (the SDK manifest-merges it), and the `requestPermission`
   call in the verification helper. If `INTERNET` was missing and the approved change
@@ -186,7 +188,7 @@ the call site. Current set:
 `diff_rejected`, `network_blocked`, `kotlin_stdlib_floor`, `minsdk_floor`, `agp_floor`,
 `ios_target_floor`, `dependency_conflict`, `buildconfig_disabled`, `coroutines_missing`, `manifest_merger`,
 `already_configured`, `endpoint_flag_off`, `apns_propagation`, `apns_ids_swapped`,
-`apns_wrong_file`, `wrong_firebase_project`, `capability_manual`,
+`apns_wrong_file`, `wrong_firebase_project`, `capability_manual`, `xcode_project_generated`,
 `worker_scope_conflict`, `unknown`.
 
 The 6 classes from `already_configured` to `wrong_firebase_project` name the mapped causes
@@ -211,8 +213,16 @@ correct code that does not compile until the app module declares one more thing.
 `capability_manual`: the iOS pbxproj edits could not apply safely, so the Push
 Notifications and Background Modes toggles, or the creation of the Notification Service
 Extension target, went to the human in Xcode. The same class covers an edit that applied
-but still fails the extension or App Group row of the self-check after a repair. The run
+but still fails the extension or App Group row of the self-check after a repair, and an
+existing notification service extension from another vendor that blocks the OneSignal one. The run
 cannot observe when the human completes them, so the milestone records the hand-off itself.
+
+`xcode_project_generated`: the iOS project has a `project.yml` (XcodeGen) or a
+`Project.swift` (Tuist), so the tool writes the `.xcodeproj` again on the next generate
+and removes the pbxproj edits. The setup skill does not edit those spec files. When the
+user chooses to stop and add the changes to the spec file, the run reports
+`setup.install_applied fail xcode_project_generated` and stops. A run that the user
+continues on the `.xcodeproj` sends no class.
 
 `dashboard_reported`: the presence check could not run, so the user read Settings > Push
 Platforms and answered for the agent. Valid on `credentials.detected` only, with `ok` or

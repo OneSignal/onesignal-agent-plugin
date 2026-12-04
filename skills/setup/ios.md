@@ -4,7 +4,7 @@ Reference for the `setup` skill. Follow [SKILL.md](SKILL.md) Steps 0–8; this f
 
 ## What the agent does vs. the human (matrix)
 
-- **Agent (text-editable):** add the SPM package products or Podfile lines; `OneSignal.initialize(appId, withLaunchOptions:)` in `AppDelegate` / SwiftUI `init()`; `Info.plist` `UIBackgroundModes = remote-notification`; the two `project.pbxproj` build settings; entitlements text (`aps-environment` + the App Group); the Notification Service Extension folder (3 template files) and its pbxproj target objects ([ios-nse.md](ios-nse.md)); wrapper + debug-only verification helper.
+- **Agent (text-editable):** add the SPM package products or Podfile lines; `OneSignal.initialize(appId, withLaunchOptions:)` in `AppDelegate` / SwiftUI `init()`, with the push permission request right after it; `Info.plist` `UIBackgroundModes = remote-notification`; the `INFOPLIST_FILE` build setting; entitlements text (`aps-environment` + the App Group); the Notification Service Extension folder (3 template files) and its pbxproj target objects ([ios-nse.md](ios-nse.md)); wrapper + debug-only verification helper.
 - **Human (Xcode GUI + Apple portal — you CANNOT reliably do these):**
   - Apple Developer portal (paid account): enable the **Push Notifications** capability on the App ID, generate an **APNs `.p8`** key + capture Key ID + Team ID → handed to the **credentials** skill.
   - Xcode GUI: signing and the Push Notifications + Background Modes capability toggles. **Notification Service Extension target creation** (File ▸ New ▸ Target) only as the fallback when the pbxproj format does not match the shapes in ios-nse.md.
@@ -13,6 +13,15 @@ Reference for the `setup` skill. Follow [SKILL.md](SKILL.md) Steps 0–8; this f
 ## NSE and App Group are part of the default install
 
 Images, action buttons, badge counts, and confirmed delivery all run inside the **Notification Service Extension**, and the extension reads the SDK's state through an **App Group** shared with the main app. A plain push still arrives without them, so a missing extension fails silently. Create both on every native iOS install (safety contract §8 names them as part of the minimal integration); the recipe is [ios-nse.md](ios-nse.md). Add nothing else by default: no in-app message code, no notification-click handler, and location only when the user opts in ("Ask about `OneSignalLocation`" below).
+
+## Generated Xcode projects (check before the Step-5 diff)
+
+Look for `project.yml` (XcodeGen) or `Project.swift` (Tuist) next to the `.xcodeproj` or at the repo root. If one exists, the tool writes the `.xcodeproj` again on the next generate, and every pbxproj edit in this file (the NSE target, the build settings, the package products) disappears. This skill does not edit those spec files. Ask one structured question (safety contract §14), with these 2 options in this order:
+
+1. "Stop: I will add the OneSignal changes to the spec file myself"
+2. "Continue: edit the generated `.xcodeproj` (the next generate removes the edits)"
+
+On "Stop", report `bash <plugin>/scripts/checkpoint.sh setup.install_applied fail xcode_project_generated`, list the changes from this file that the spec file needs, and stop. On "Continue", do the normal install, and in the Step-8 summary say again that the next generate removes the pbxproj edits.
 
 ## Which SDK products
 
@@ -43,7 +52,7 @@ Otherwise ask one structured question (safety contract §14) before you compute 
 2. The usage description. Add `NSLocationWhenInUseUsageDescription` to the app's `Info.plist`; on a project that sets Info.plist keys as build settings, add `INFOPLIST_KEY_NSLocationWhenInUseUsageDescription` to Debug and Release instead. Without it, iOS never shows the location prompt and the SDK logs an error. Write one plain sentence about why the app uses location, and tell the user in Step 8 to replace it with their own words, because App Review reads it. Do not add the "Always" keys or the `location` background mode unless the user asks for background location.
 3. Location sharing. Right after `OneSignal.initialize(...)`, add `OneSignal.Location.isShared = true // onesignal:managed v1`. The SDK defaults sharing to off, so without this line the module collects nothing.
 
-Do not call `OneSignal.Location.requestPermission()` at launch: the push request in the verification helper stays the only prompt the setup adds. In the Step-8 summary, name the 2 documented ways to ask for the location permission: a location prompt in an in-app message (no code; `OneSignalInAppMessages` is already linked), or `OneSignal.Location.requestPermission()` at a moment the app chooses.
+Do not call `OneSignal.Location.requestPermission()` at launch: the push request after `OneSignal.initialize(...)` stays the only prompt the setup adds. In the Step-8 summary, name the 2 documented ways to ask for the location permission: a location prompt in an in-app message (no code; `OneSignalInAppMessages` is already linked), or `OneSignal.Location.requestPermission()` at a moment the app chooses.
 
 **On no**, add one sentence to the Step-8 summary: location is an optional module, and a new setup run can add it.
 
@@ -85,8 +94,11 @@ import OneSignalFramework
 // in application(_:didFinishLaunchingWithOptions:)
 OneSignal.Debug.setLogLevel(.LL_VERBOSE) // remove for production
 OneSignal.initialize("YOUR_ONESIGNAL_APP_ID", withLaunchOptions: launchOptions) // onesignal:managed v1
+OneSignal.Notifications.requestPermission({ accepted in }, fallbackToSettings: false) // onesignal:managed v1
 ```
-SwiftUI `@main` app with no AppDelegate: call the same two lines from the `App`'s `init()` (pass `withLaunchOptions: nil`). Detect which lifecycle the project uses and match it.
+SwiftUI `@main` app with no AppDelegate: call the same lines from the `App`'s `init()` (pass `withLaunchOptions: nil`). Detect which lifecycle the project uses and match it.
+
+The permission request runs in every build, the same as in the iOS SDK setup guide, and it is the only prompt the setup adds. Without it, a release build never asks, and the app gets no push subscribers. `fallbackToSettings` stays `false`: the call runs at launch with no user gesture, and `true` would send a previously-denied user to the Settings app on every launch. On iOS, `requestPermission` takes a completion block (Android uses a suspend function; web, React Native, and Flutter return a promise or a future). In the Step-8 summary, say that the app asks for push permission at first launch. Also name the documented alternative: a push prompt in an in-app message at a moment the app chooses, after which the user can delete this line.
 
 ## Background Modes — three coordinated edits (verified in upstream ios/integrate.md)
 
@@ -98,8 +110,8 @@ SwiftUI `@main` app with no AppDelegate: call the same two lines from the `App`'
 2. Add to the target's Debug AND Release `XCBuildConfiguration` in `project.pbxproj`:
    ```
    INFOPLIST_FILE = "YourApp/Info.plist";
-   INFOPLIST_KEY_UIBackgroundModes = "remote-notification";
    ```
+   Do not add `INFOPLIST_KEY_UIBackgroundModes`: Xcode does not generate `UIBackgroundModes` from a build setting, so only the key in the `Info.plist` file counts.
 3. For Xcode 16+ file-system-synchronized projects (`PBXFileSystemSynchronizedRootGroup`), add a `PBXFileSystemSynchronizedBuildFileExceptionSet` excluding `Info.plist` from the resource copy phase to avoid "Multiple commands produce Info.plist". Skip step 3 for classic `PBXGroup`/`PBXFileReference` projects. The `PBXFileSystemSynchronizedBuildFileExceptionSet` shape is the one in [ios-nse.md](ios-nse.md) step 3, with the app target and `Info.plist` in place of the extension's values; pbxproj edits are fragile, so preview them precisely in the diff (safety contract §5) and if the format doesn't match, hand the capability toggle to the human via Xcode's Signing & Capabilities tab instead.
 
 Add `aps-environment` to the `.entitlements` file (`development`, or `production` for release), and the App Group `group.__MAIN_APP_BUNDLE_ID__.onesignal` next to it ([ios-nse.md](ios-nse.md) → "App Group rules"). If the target has no `CODE_SIGN_ENTITLEMENTS` setting yet, add it to the Debug and Release configurations, and on an Xcode 16+ synchronized project list the entitlements file in the same `membershipExceptions` as `Info.plist`. Deployment target iOS 15.0+ (OneSignal iOS SDK 5.7.0+ requires it); keep an existing higher target. If the existing target is lower, include the raise to 15.0 in the diff, and report `setup.install_applied` as `ok_after_fix ios_target_floor`.
@@ -117,11 +129,9 @@ Use the template [assets/ios/OneSignalManager.swift.tmpl](assets/ios/OneSignalMa
 Use the verified template [assets/ios/OneSignalSetupVerification.swift.tmpl](assets/ios/OneSignalSetupVerification.swift.tmpl) — write it as-is (no substitution needed). Do NOT hand-write this file. It works for both UIKit and SwiftUI apps; call `OneSignalSetupVerification.install()` once from your launch context right after `OneSignal.initialize(...)`. Every API in it is validated against the iOS SDK source and the file is **compile-verified** against the real iOS SDK + a faithful OneSignal stub by the plugin repository's `compile_check_ios.sh` check (which also proves the check rejects the fabricated call shapes below). **Use the real observer API** — do NOT wire verification to a `NotificationCenter` event (an eval fabrication: agents listened for a OneSignal registration notification the SDK never posts; it compiles and is functionally dead). The correct surface:
 - conform to `OSPushSubscriptionObserver` and implement `func onPushSubscriptionDidChange(state: OSPushSubscriptionChangedState)`; read `state.current.id` (type `String?`).
 - register with `OneSignal.User.pushSubscription.addObserver(self)`; also read `OneSignal.User.pushSubscription.id` immediately (race guard).
-- `requestPermission` on iOS DOES take a completion block: `OneSignal.Notifications.requestPermission({ accepted in ... }, fallbackToSettings: false)` (unlike Android's suspend form).
-
 The Step-8 structural self-check (`verify_integration.py --platform ios`) fails the run on a missing `#if DEBUG` guard, a NotificationCenter observer in place of the real push observer, or 2 different App Groups in the app and extension entitlements. It reports, as warnings only, init outside a launch context, a missing NSE target or `OneSignalExtension` link, a missing App Group, a missing `OneSignalInAppMessages` link, and, when `OneSignalLocation` is linked, a missing location usage description. Fix every warning the iOS install should have prevented. Properties the helper must have (SKILL.md Step 6):
 - Guard on `#if DEBUG` so it never ships.
-- `OneSignal.Notifications.requestPermission(..., fallbackToSettings: false)` at install — the ONLY permission prompt. `fallbackToSettings` stays `false`: the call runs at launch with no user gesture, and `true` would send a previously-denied user to the Settings app on every debug start.
+- No permission request. On iOS the launch code owns the prompt ("Initialize at launch" above), so the request also runs in release builds.
 - Register the observer AND call `evaluate(OneSignal.User.pushSubscription.id)` immediately (race guard).
 - `isRegistered` = non-empty AND not `hasPrefix("local-")`.
 - `hasLogged` guard; print the subscription ID exactly once, then remove the observer.
@@ -136,7 +146,7 @@ apply, consent included). Run exactly one of:
 
 - All 6 prerequisites are in place — `UIBackgroundModes` `remote-notification`, the
   `aps-environment` entitlement, the pbxproj build settings, the `requestPermission`
-  call in the helper, the `OneSignalNotificationServiceExtension` target with
+  call after `OneSignal.initialize(...)`, the `OneSignalNotificationServiceExtension` target with
   `OneSignalExtension` linked, and the same App Group in both entitlements files. Do not
   decide the last 2 from your own reading: run the Step-8 self-check
   (`verify_integration.py --platform ios`) first, and both `ios_nse_present` and
@@ -147,7 +157,10 @@ apply, consent included). Run exactly one of:
   repair it:
   `bash <plugin>/scripts/checkpoint.sh setup.platform_config fail capability_manual`
   — report it at the hand-off and continue; the fail row records the drop out of agent
-  automation, not a skill stop.
+  automation, not a skill stop. The same row covers a notification service extension
+  from another vendor that the user keeps ([ios-nse.md](ios-nse.md) step 0). If the human
+  creates the target in the same run and the repair then passes both rows, report
+  `setup.platform_config ok` after the fail row.
 
 ## Handoffs
 

@@ -313,7 +313,7 @@ Create ONE module that isolates every OneSignal SDK call (init, `login`/`logout`
 
 Generate ONE **separate, debug-only** verification helper file. It must:
 - run in **debug builds only** (`BuildConfig.DEBUG` / `#if DEBUG` / equivalent) and early-return in release;
-- request push permission once — this is the **only** place the integration may request permission;
+- request push permission once — this is the **only** place the integration may request permission. Native iOS is the exception: its launch code requests permission right after `OneSignal.initialize(...)` in every build, so the iOS helper does not ask ([ios.md](ios.md));
 - register a push-subscription observer AND evaluate the current subscription ID immediately (the ID may already be assigned before the observer attaches);
 - treat the device as registered only when the subscription ID is non-empty and **not** prefixed with `local-` (that prefix is the SDK's pre-registration placeholder);
 - when registered, log the subscription ID exactly once (logged-once guard);

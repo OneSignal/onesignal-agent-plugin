@@ -118,6 +118,18 @@ if sc -typecheck -I "$WORK/out" "$WORK/nse.swift"; then
 else
     echo "✗ NotificationService.swift.tmpl FAILED to compile"; fail=1
 fi
+cat > "$WORK/launch.swift" <<'SW'
+import OneSignalFramework
+func launch(_ launchOptions: [AnyHashable: Any]?) {
+    OneSignal.initialize("11111111-2222-3333-4444-555555555555", withLaunchOptions: launchOptions)
+    OneSignal.Notifications.requestPermission({ accepted in }, fallbackToSettings: false)
+}
+SW
+if sc -typecheck -I "$WORK/out" "$WORK/launch.swift"; then
+    echo "✓ ios.md launch snippet compiles"
+else
+    echo "✗ ios.md launch snippet FAILED to compile"; fail=1
+fi
 for plist in OneSignalNotificationServiceExtension-Info.plist.tmpl OneSignalNotificationServiceExtension.entitlements.tmpl; do
     if sed 's/__MAIN_APP_BUNDLE_ID__/com.example.app/' "$ASSETS/$plist" | plutil -lint - >/dev/null; then
         echo "✓ $plist is a valid plist"
