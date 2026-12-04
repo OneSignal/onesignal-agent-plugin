@@ -77,8 +77,9 @@ verification helper both exist, because the prerequisites span both steps:
   the `requestPermission` call right after `OneSignal.initialize(...)`, the
   `OneSignalNotificationServiceExtension` target with `OneSignalExtension` linked, and the
   same App Group in both entitlements files. `ok` needs the structural self-check
-  (`verify_integration.py --platform ios`) to pass `ios_nse_present` and
-  `ios_app_group_matches`, not only the agent's own reading of the edits. When the
+  (`verify_integration.py --platform ios`) to pass `ios_permission_requested_at_launch`,
+  `ios_nse_present`, and `ios_app_group_matches`, not only the agent's own reading of
+  the edits. When the
   pbxproj format does not match and the capability toggle or the NSE target creation
   goes to the human in Xcode, or when one of those 2 rows still fails after a repair,
   report `fail capability_manual` at the hand-off and continue. Like `deferred` on the
