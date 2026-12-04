@@ -238,11 +238,12 @@ NSE00000000000000000009 /* OneSignalExtension in Frameworks */ = {isa = PBXBuild
 
 Add the `PBXBuildFile` to the NSE `Frameworks` phase's `files`, and `packageProductDependencies = ( NSE00000000000000000008 /* OneSignalExtension */, );` to the NSE native target. The `XCRemoteSwiftPackageReference` for `https://github.com/OneSignal/OneSignal-XCFramework` is the one the app target already uses ([ios.md](ios.md) → Dependency); add it to the `PBXProject`'s `packageReferences` first if the project has none.
 
-**CocoaPods:** skip the SPM objects. Add the NSE target block to the `Podfile` with the resolver's `--line-format podfile-nse` output, then run `pod install`:
+**CocoaPods:** skip the SPM objects. Add the NSE target block to the `Podfile` with the resolver's `--line-format podfile-nse` output, then run `pod install`. The block lists the same subspecs as the app target, including `OneSignal/OneSignalLocation` on a location opt-in. Different subspec sets make the build stop with "Multiple commands produce" ([ios.md](ios.md) → Dependency).
 
 ```ruby
 target 'OneSignalNotificationServiceExtension' do
   pod 'OneSignal/OneSignal', 'X.Y.Z' # onesignal:managed v1 — the resolver's exact pin, the same as the app target
+  pod 'OneSignal/OneSignalInAppMessages', 'X.Y.Z' # onesignal:managed v1
 end
 ```
 

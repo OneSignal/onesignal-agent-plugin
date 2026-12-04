@@ -44,6 +44,9 @@ PLATFORMS = {
         "default_line": "gradle-kts",
     },
     # OneSignalLocation is opt-in, so only podfile-location names it.
+    # podfile-nse must name the same subspecs as podfile: when the 2 targets differ,
+    # CocoaPods makes 2 OneSignal pod targets that copy the same XCFrameworks to one
+    # path, and Xcode stops with "Multiple commands produce".
     "ios": {
         "feed": "iOS",
         "coordinate": "OneSignal-XCFramework (SPM) / OneSignal (CocoaPods)",
@@ -53,7 +56,8 @@ PLATFORMS = {
                    'OneSignalNotificationServiceExtension target: OneSignalExtension',
             "podfile": "pod 'OneSignal/OneSignal', '{v}' # onesignal:managed v1\n"
                        "pod 'OneSignal/OneSignalInAppMessages', '{v}' # onesignal:managed v1",
-            "podfile-nse": "pod 'OneSignal/OneSignal', '{v}' # onesignal:managed v1",
+            "podfile-nse": "pod 'OneSignal/OneSignal', '{v}' # onesignal:managed v1\n"
+                           "pod 'OneSignal/OneSignalInAppMessages', '{v}' # onesignal:managed v1",
             "podfile-location": "pod 'OneSignal/OneSignalLocation', '{v}' # onesignal:managed v1",
         },
         "default_line": "spm",

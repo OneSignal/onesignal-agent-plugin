@@ -48,7 +48,7 @@ Otherwise ask one structured question (safety contract §14) before you compute 
 
 **On yes**, add these 3 changes to the Step-5 change set:
 
-1. The module. SPM: the `OneSignalLocation` product on the app target, from the same package and exact version. CocoaPods: the resolver's `--line-format podfile-location` line in the app target.
+1. The module. SPM: the `OneSignalLocation` product on the app target, from the same package and exact version. CocoaPods: the resolver's `--line-format podfile-location` line in the app target and in the NSE target (both targets need the same subspecs; "Dependency" below).
 2. The usage description. Add `NSLocationWhenInUseUsageDescription` to the app's `Info.plist`; on a project that sets Info.plist keys as build settings, add `INFOPLIST_KEY_NSLocationWhenInUseUsageDescription` to Debug and Release instead. Without it, iOS never shows the location prompt and the SDK logs an error. Write one plain sentence about why the app uses location, and tell the user in Step 8 to replace it with their own words, because App Review reads it. Do not add the "Always" keys or the `location` background mode unless the user asks for background location.
 3. Location sharing. Right after `OneSignal.initialize(...)`, add `OneSignal.Location.isShared = true // onesignal:managed v1`. The SDK defaults sharing to off, so without this line the module collects nothing.
 
@@ -63,8 +63,8 @@ Detect the existing manager: `Podfile`/`Podfile.lock` → CocoaPods; `Package.sw
 ```bash
 python3 <plugin>/scripts/resolve_sdk_version.py ios --format json   # for the version
 python3 <plugin>/scripts/resolve_sdk_version.py ios --format line --line-format podfile       # app target Podfile lines
-python3 <plugin>/scripts/resolve_sdk_version.py ios --format line --line-format podfile-nse   # NSE target Podfile line
-python3 <plugin>/scripts/resolve_sdk_version.py ios --format line --line-format podfile-location   # app target, only on a location opt-in
+python3 <plugin>/scripts/resolve_sdk_version.py ios --format line --line-format podfile-nse   # NSE target Podfile lines
+python3 <plugin>/scripts/resolve_sdk_version.py ios --format line --line-format podfile-location   # both targets, only on a location opt-in
 ```
 
 The feed entry is the `OneSignal-iOS-SDK` repository; the SPM package is `OneSignal-XCFramework`, which publishes the same version tags, so the resolver's `version` is the pin for both (the script says so in its `note`).
@@ -73,7 +73,7 @@ The feed entry is the `OneSignal-iOS-SDK` repository; the SPM package is `OneSig
 
 **CLI builds + SPM keychain wall:** `xcodebuild`-driven SPM resolution can pop a macOS **login-keychain password prompt** (and re-prompt on Deny), which stalls headless/agent runs. Pass `-scmProvider system` to `xcodebuild` so package fetching uses system git credentials instead of Xcode's keychain-backed SCM.
 
-**CocoaPods** (`Podfile`) — paste the resolver's `--line-format podfile` output verbatim into the app target and the `--line-format podfile-nse` output into the NSE target (both are exact pins; on a location opt-in, also the `--line-format podfile-location` line into the app target), then `pod repo update && pod install`, and build the `.xcworkspace`. Shape:
+**CocoaPods** (`Podfile`) — paste the resolver's `--line-format podfile` output verbatim into the app target and the `--line-format podfile-nse` output into the NSE target (both are exact pins; on a location opt-in, also the `--line-format podfile-location` line into **both** targets), then `pod repo update && pod install`, and build the `.xcworkspace`. Both targets must list the same subspecs. If they differ, CocoaPods makes 2 OneSignal pod targets that copy the same XCFrameworks to one path, and the build stops with "Multiple commands produce". Shape:
 ```ruby
 target 'YourApp' do
   pod 'OneSignal/OneSignal', 'X.Y.Z' # onesignal:managed v1
@@ -82,6 +82,7 @@ end
 
 target 'OneSignalNotificationServiceExtension' do
   pod 'OneSignal/OneSignal', 'X.Y.Z' # onesignal:managed v1
+  pod 'OneSignal/OneSignalInAppMessages', 'X.Y.Z' # onesignal:managed v1
 end
 ```
 The `OneSignal` pod vendors the same XCFrameworks as the SPM package, so CocoaPods needs no repository change. CocoaPods 1.16.2+ is required. Do not change `objectVersion` by default. Only when `pod install` fails with `Unable to find compatibility version string for object version '70'` (the `xcodeproj` gem is too old for an Xcode 16 project), the documented workaround is `objectVersion = 55;` in the pbxproj. That line downgrades the project file format, so it is a new edit: first suggest a CocoaPods update (`gem update cocoapods` or `bundle update cocoapods`). If the user cannot update, show the one-line change as its own diff, name the revert (set `objectVersion` back to `70`), and ask for approval before you write it and run `pod install` again.
