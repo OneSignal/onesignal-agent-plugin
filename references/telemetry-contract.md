@@ -102,6 +102,15 @@ run and needs its own design first.
 | `credentials.uploaded` | the validation loop resolves — the upload response is the validity verdict | which credential uploads fail, and which mapped cause |
 | `credentials.complete` | wrap-up: the skill hands off to verify or setup | the skill's own completion rate |
 
+`credentials.detected` records where its verdict came from. A verdict from the API read
+has no class on `ok` and `credentials_missing` on `fail`. A verdict from the user's
+reading of the dashboard (credentials Step 1, item 7) carries `dashboard_reported`:
+`ok dashboard_reported` when the user says the platform is configured, and
+`fail dashboard_reported` when the user says it is not. This is the only milestone outside
+`auth_resolved` that puts a class on an `ok` row. To count runs that meet a configured
+platform, add both `ok` populations. To count runs that meet a missing platform, add
+`fail credentials_missing` and `fail dashboard_reported`.
+
 `credentials.uploaded` covers the credentials the skill uploads through the API: the APNs
 `.p8`, the FCM service-account JSON, and the web origin. One row per platform set, at the
 loop's conclusion. On the dashboard-manual path the skill cannot observe the upload, so it
@@ -168,7 +177,7 @@ Reuse an existing class where one fits; otherwise add it here rather than invent
 the call site. Current set:
 
 `dirty_tree`, `runtime_missing`, `prior_install`, `platform_ambiguous`, `no_app_id`,
-`invalid_app_id`, `credentials_missing`, `uploaded_during_run`, `deferred`, `releases_unreachable`,
+`invalid_app_id`, `credentials_missing`, `dashboard_reported`, `uploaded_during_run`, `deferred`, `releases_unreachable`,
 `diff_rejected`, `network_blocked`, `kotlin_stdlib_floor`, `minsdk_floor`, `agp_floor`,
 `ios_target_floor`, `dependency_conflict`, `buildconfig_disabled`, `coroutines_missing`, `manifest_merger`,
 `already_configured`, `endpoint_flag_off`, `apns_propagation`, `apns_ids_swapped`,
@@ -197,6 +206,11 @@ correct code that does not compile until the app module declares one more thing.
 `capability_manual`: the iOS pbxproj edits could not apply safely, so the Push
 Notifications and Background Modes toggles went to the human in Xcode. The run cannot
 observe when the human completes them, so the milestone records the hand-off itself.
+
+`dashboard_reported`: the presence check could not run, so the user read Settings > Push
+Platforms and answered for the agent. Valid on `credentials.detected` only, with `ok` or
+`fail` (see the credentials table above). The class keeps a reported verdict separate
+from one that the API confirmed.
 
 `worker_scope_conflict`: the site already registers a service worker at the scope
 OneSignal needs. `setup.platform_config` reports the resolved conflict — the combine or
