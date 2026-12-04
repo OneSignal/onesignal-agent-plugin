@@ -72,12 +72,19 @@ Each is `skill.milestone`. Status is `ok`, `ok_after_fix`, or `fail`.
 `platform` field separates them. It fires once the Step-5 change set and the Step-6
 verification helper both exist, because the prerequisites span both steps:
 
-- `ios` — the capability set and the permission request: `UIBackgroundModes`
+- `ios` — the capability set, the permission request, and the extension: `UIBackgroundModes`
   `remote-notification`, the `aps-environment` entitlement, the pbxproj build settings,
-  and the `requestPermission` call in the verification helper. When the pbxproj format
-  does not match and the capability toggle goes to the human in Xcode, report
-  `fail capability_manual` at the hand-off and continue. Like `deferred` on the
-  credentials gate, this records a drop out of agent automation, not a skill stop.
+  the `requestPermission` call right after `OneSignal.initialize(...)`, the
+  `OneSignalNotificationServiceExtension` target with `OneSignalExtension` linked, and the
+  same App Group in both entitlements files. `ok` needs the structural self-check
+  (`verify_integration.py --platform ios`) to pass `ios_nse_present` and
+  `ios_app_group_matches`, not only the agent's own reading of the edits. When the
+  pbxproj format does not match and the capability toggle or the NSE target creation
+  goes to the human in Xcode, or when one of those 2 rows still fails after a repair,
+  report `fail capability_manual` at the hand-off and continue. Like `deferred` on the
+  credentials gate, this records a drop out of agent automation, not a skill stop. If
+  the human creates the target in the same run and the repair then passes both rows,
+  report `setup.platform_config ok` after the fail row; the 2 rows record the recovery.
 - `android` — the permission state: `INTERNET` present in the manifest, no manual
   `POST_NOTIFICATIONS` line (the SDK manifest-merges it), and the `requestPermission`
   call in the verification helper. If `INTERNET` was missing and the approved change
@@ -101,6 +108,15 @@ run and needs its own design first.
 | `credentials.detected` | the Step 1 presence check resolves | how often a run meets an already-configured platform; the wrong-App-ID stop |
 | `credentials.uploaded` | the validation loop resolves — the upload response is the validity verdict | which credential uploads fail, and which mapped cause |
 | `credentials.complete` | wrap-up: the skill hands off to verify or setup | the skill's own completion rate |
+
+`credentials.detected` records where its verdict came from. A verdict from the API read
+has no class on `ok` and `credentials_missing` on `fail`. A verdict from the user's
+reading of the dashboard (credentials Step 1, item 7) carries `dashboard_reported`:
+`ok dashboard_reported` when the user says the platform is configured, and
+`fail dashboard_reported` when the user says it is not. This is the only milestone outside
+`auth_resolved` that puts a class on an `ok` row. To count runs that meet a configured
+platform, add both `ok` populations. To count runs that meet a missing platform, add
+`fail credentials_missing` and `fail dashboard_reported`.
 
 `credentials.uploaded` covers the credentials the skill uploads through the API: the APNs
 `.p8`, the FCM service-account JSON, and the web origin. One row per platform set, at the
@@ -168,11 +184,11 @@ Reuse an existing class where one fits; otherwise add it here rather than invent
 the call site. Current set:
 
 `dirty_tree`, `runtime_missing`, `prior_install`, `platform_ambiguous`, `no_app_id`,
-`invalid_app_id`, `credentials_missing`, `uploaded_during_run`, `deferred`, `releases_unreachable`,
+`invalid_app_id`, `credentials_missing`, `dashboard_reported`, `uploaded_during_run`, `deferred`, `releases_unreachable`,
 `diff_rejected`, `network_blocked`, `kotlin_stdlib_floor`, `minsdk_floor`, `agp_floor`,
 `ios_target_floor`, `dependency_conflict`, `buildconfig_disabled`, `coroutines_missing`, `manifest_merger`,
 `already_configured`, `endpoint_flag_off`, `apns_propagation`, `apns_ids_swapped`,
-`apns_wrong_file`, `wrong_firebase_project`, `capability_manual`,
+`apns_wrong_file`, `wrong_firebase_project`, `capability_manual`, `xcode_project_generated`,
 `worker_scope_conflict`, `unknown`.
 
 The 6 classes from `already_configured` to `wrong_firebase_project` name the mapped causes
@@ -195,8 +211,23 @@ this; android.md documents the exact dependency line). Sibling of `buildconfig_d
 correct code that does not compile until the app module declares one more thing.
 
 `capability_manual`: the iOS pbxproj edits could not apply safely, so the Push
-Notifications and Background Modes toggles went to the human in Xcode. The run cannot
-observe when the human completes them, so the milestone records the hand-off itself.
+Notifications and Background Modes toggles, or the creation of the Notification Service
+Extension target, went to the human in Xcode. The same class covers an edit that applied
+but still fails the extension or App Group row of the self-check after a repair, and an
+existing notification service extension from another vendor that blocks the OneSignal one. The run
+cannot observe when the human completes them, so the milestone records the hand-off itself.
+
+`xcode_project_generated`: the iOS project has a `project.yml` (XcodeGen) or a
+`Project.swift` (Tuist), so the tool writes the `.xcodeproj` again on the next generate
+and removes the pbxproj edits. The setup skill does not edit those spec files. When the
+user chooses to stop and add the changes to the spec file, the run reports
+`setup.install_applied fail xcode_project_generated` and stops. A run that the user
+continues on the `.xcodeproj` sends no class.
+
+`dashboard_reported`: the presence check could not run, so the user read Settings > Push
+Platforms and answered for the agent. Valid on `credentials.detected` only, with `ok` or
+`fail` (see the credentials table above). The class keeps a reported verdict separate
+from one that the API confirmed.
 
 `worker_scope_conflict`: the site already registers a service worker at the scope
 OneSignal needs. `setup.platform_config` reports the resolved conflict — the combine or

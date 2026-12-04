@@ -6,12 +6,11 @@
 // The #if DEBUG guard compiles this file out of release builds, so the file is
 // safe to keep. Delete it and its single install() call only if you want to.
 //
-// What it does in a debug build:
-//   1. Requests push permission — the only place the integration prompts.
-//   2. Watches the push subscription and prints the subscription ID once the
-//      device registers. The verify skill confirms the registration
-//      server-side and sends the test push from chat — this file makes no
-//      network call.
+// What it does in a debug build: watches the push subscription and prints the
+// subscription ID once the device registers. The launch code requests push
+// permission, not this file. The verify skill confirms the registration
+// server-side and sends the test push from chat — this file makes no network
+// call.
 #if DEBUG
 import Foundation
 import OneSignalFramework
@@ -26,10 +25,6 @@ final class OneSignalSetupVerification: NSObject, OSPushSubscriptionObserver {
         // Race guard: the subscription id may already be present before the
         // observer fires, so evaluate the current value immediately too.
         verifier.evaluate(OneSignal.User.pushSubscription.id)
-        // fallbackToSettings must be false here: this call runs at launch with
-        // no user gesture, and `true` would bounce a previously-denied user
-        // into the Settings app on every debug start.
-        OneSignal.Notifications.requestPermission({ _ in }, fallbackToSettings: false)
     }
 
     func onPushSubscriptionDidChange(state: OSPushSubscriptionChangedState) {
