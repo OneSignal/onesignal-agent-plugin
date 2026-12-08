@@ -272,11 +272,9 @@ codex plugin add onesignal@onesignal
     directory. The OneSignal tools arrive through that connector; sign in where Codex asks you to
     connect it. `codex mcp list` does not show `onesignal` on this path.
   - Option B registers the server from the plugin's `.mcp.json`, and `codex mcp list` shows it as
-    `Not logged in`. Do not run `codex mcp login onesignal` or `codex mcp add`: Codex's own MCP
-    sign-in does not work against this server yet, and the command stops with an OAuth origin
-    error. Use Option A for the tools, or give the skills an app API key through
-    `ONESIGNAL_REST_API_KEY` (the skills ask for this path when no tools are present; never paste
-    the key into the chat).
+    `Not logged in`. Run `codex mcp login onesignal` once. The browser opens OneSignal's sign-in
+    page; sign in and approve access. Do not run `codex mcp add`: the plugin already registers
+    the server.
 - The skills stop at a few decisions (checkpoint consent, a dirty tree, the test send) and ask you
   to choose. The Codex app shows each one as a question card with numbered options. The Codex CLI
   shows the same question as text; reply with the word the message names, for example `send` or
