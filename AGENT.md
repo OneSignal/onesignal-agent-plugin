@@ -4,7 +4,7 @@ Guidance for coding agents that work on this repository. Read this file before y
 
 ## What this repository is
 
-This repository is a customer-facing Claude Code plugin. The plugin onboards a customer's own
+This repository is a customer-facing plugin for Claude Code and Codex. The plugin onboards a customer's own
 codebase onto OneSignal. The plugin ships skills (Markdown playbooks), deterministic Python
 scripts, and reference documents. The plugin contains no build step and no application code.
 
