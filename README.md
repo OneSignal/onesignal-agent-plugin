@@ -1,13 +1,13 @@
-# OneSignal onboarding plugin for Claude Code
+# OneSignal onboarding plugin for coding agents
 
-A customer-facing [Claude Code](https://code.claude.com/docs/en/overview) plugin that helps you
-onboard your **own codebase** onto [OneSignal](https://onesignal.com). Point Claude Code at your
-project and it will install the SDK, wire up your app and push credentials, and verify a real push
-actually gets delivered — all while following a strict safety contract for how it touches your
-repo and your secrets.
+A customer-facing plugin for [Claude Code](#install-in-claude-code) and [Codex](#install-in-codex)
+that helps you onboard your **own codebase** onto [OneSignal](https://onesignal.com). Point your
+coding agent at your project and it will install the SDK, set up your app and push credentials, and
+verify a real push actually gets delivered — all while following a strict safety contract for how it
+touches your repo and your secrets.
 
 The plugin ships **skills only** (plus an optional MCP connection). Every action against your files is
-performed by your local Claude Code agent, on your machine, with your approval. Nothing in this plugin
+performed by your local coding agent, on your machine, with your approval. Nothing in this plugin
 sends your source code anywhere.
 
 ---
@@ -17,7 +17,7 @@ sends your source code anywhere.
 The skills form an onboarding **funnel** — each stage hands off to the next. You can also invoke any
 skill directly.
 
-| # | Skill | Invoke as | What it does |
+| # | Skill | Claude Code command | What it does |
 |---|-------|-----------|--------------|
 | 1 | **setup** | `/onesignal:setup` | Detects your platform/framework, installs and initializes the OneSignal SDK, and adds a debug-only verification helper. The entry point for "add push notifications" / "integrate OneSignal". |
 | 2 | **credentials** | `/onesignal:credentials` | Walks you through the human-only console steps to procure push credentials (Apple APNs `.p8`, Firebase FCM v1 service-account JSON, web Site URL / Safari certs, email SPF/DKIM/DMARC, SMS sender), then uploads the API-uploadable ones for you. The upload sets credentials only for a platform that has none yet; you replace credentials in the dashboard. |
@@ -31,7 +31,8 @@ before writes.
 
 > Skills are **model-invoked** — you usually don't type the command. Just describe what you want
 > ("set up OneSignal in this app", "why isn't my push delivering?") and
-> Claude Code picks the right skill. The explicit `/onesignal:<skill>` form is there when you want it.
+> your agent picks the right skill. To call a skill by name in Claude Code, use `/onesignal:<skill>`.
+> For the skill names in Codex, see [After install](#after-install-1) in the Codex section.
 
 ---
 
@@ -60,7 +61,7 @@ before writes.
   new OneSignal app* or *upload push credentials* via the API (used by `setup` and `credentials`).
   It's account-wide and highly sensitive, so keep it in an env var and treat it with extra care. If you
   skip it, you configure the app in the dashboard instead and the skills adapt.
-- **(Optional) The OneSignal MCP connection** — lets Claude run OneSignal actions (look up a user,
+- **(Optional) The OneSignal MCP connection** — lets your agent run OneSignal actions (look up a user,
   check delivery stats, send a test message) directly instead of via `curl`. See
   [Optional: connect the OneSignal MCP server](#optional-connect-the-onesignal-mcp-server) below.
   Official docs: the **Model Context Protocol** page in the
@@ -172,7 +173,7 @@ Pick an install scope when prompted, then run `/reload-plugins`. To update later
 ## Optional: connect the OneSignal MCP server
 
 The skills work without MCP (they fall back to REST-key `curl` calls, and your local agent always does
-the file edits). Connecting the **OneSignal MCP server** lets Claude run OneSignal API actions as
+the file edits). Connecting the **OneSignal MCP server** lets your agent run OneSignal API actions as
 first-class tools — creating users, checking delivery, sending a test send — which the `verify`
 and `credentials` skills will prefer when available.
 
@@ -190,7 +191,7 @@ first-party hosted MCP endpoint:
 }
 ```
 
-Because the server is bundled with the plugin, it **starts automatically when the plugin is enabled** —
+In Claude Code, the server is bundled with the plugin, so it **starts automatically when the plugin is enabled** —
 you do not run `claude mcp add`. The first time Claude needs it, the server will report that it needs
 authentication. Complete the one-time sign-in from inside Claude Code:
 
@@ -201,6 +202,9 @@ authentication. Complete the one-time sign-in from inside Claude Code:
 Select **onesignal → Authenticate**. Your browser opens OneSignal's sign-in page. Sign in and approve
 access — that is the whole flow. There is no App ID or REST API key to enter: the connection is an
 OAuth grant tied to your OneSignal account.
+
+In Codex, the sign-in depends on the install path. See [After install](#after-install-1) in the Codex
+section.
 
 Notes, per OneSignal's MCP docs (the
 ["Model Context Protocol" page](https://documentation.onesignal.com/docs/en/model-context-protocol)):
@@ -217,7 +221,7 @@ Notes, per OneSignal's MCP docs (the
   `send_message` is treated as a high-impact action and asks for confirmation; tool calls are rate
   limited.
 - The MCP is an **API proxy** — it cannot read or edit your files. All repo work is done by your local
-  Claude Code agent regardless of whether MCP is connected.
+  coding agent regardless of whether MCP is connected.
 - If you'd rather not bundle it, disable the plugin's MCP server, or set up the same connection manually
   per the **Model Context Protocol** page in the [OneSignal docs](https://documentation.onesignal.com).
 
@@ -293,7 +297,7 @@ codex plugin add onesignal@onesignal
 
 ---
 
-## Using this with Cursor (and other non–Claude-Code tools)
+## Using this with Cursor (and other agents)
 
 **Cursor does not support Claude Code plugins.** There is no `/plugin` mechanism and no automatic skill
 loading in Cursor. Be aware of what this plugin can and can't do there:
@@ -321,9 +325,11 @@ loading in Cursor. Be aware of what this plugin can and can't do there:
   ```
   Then restart Cursor and authenticate the same way. (This mirrors OneSignal's own Cursor instructions
   on the MCP docs page.)
-- **What won't happen automatically:** namespaced `/onesignal:*` commands, model-invoked skill
-  triggering, and the plugin's `.mcp.json` auto-connecting. Those are Claude Code features. In Cursor you
-  drive the skills manually by supplying them as context.
+- **What won't happen automatically:** these features need a plugin host. In Cursor you drive the
+  skills manually by supplying them as context.
+  - Model-invoked skill triggering: Claude Code and Codex.
+  - Namespaced `/onesignal:*` commands: Claude Code.
+  - The plugin's `.mcp.json` auto-connecting: Claude Code, and Codex Option B.
 
 No false promises: outside Claude Code and Codex this is "high-quality playbooks + an MCP connection you
 wire yourself," not a one-click plugin.
@@ -367,15 +373,16 @@ The essentials:
 
 Read the full contract before an org-wide rollout: `references/safety-contract.md`. Note also that
 plugins and marketplaces run with your privileges — only install from sources you trust (this is a
-general Claude Code caution, not specific to OneSignal).
+general caution for any agent plugin, not specific to OneSignal).
 
 ---
 
 ## Support & versioning
 
-- **Version:** see `version` in `.claude-plugin/plugin.json`. Because a `version` is
-  set, Claude Code only pulls updates when this field is bumped. Update an installed copy with
-  `/plugin marketplace update <marketplace-name>` then `/reload-plugins`.
+- **Version:** see `version` in `.claude-plugin/plugin.json` (`.codex-plugin/plugin.json` has the
+  same value). Because a `version` is set, Claude Code only pulls updates when this field is bumped.
+  In Claude Code, update an installed copy with `/plugin marketplace update <marketplace-name>`
+  then `/reload-plugins`. In Codex, follow the update steps in [Install in Codex](#install-in-codex).
 - **OneSignal support:** questions about your account, credentials, or the MCP beta →
   `support@onesignal.com` and the [OneSignal documentation](https://documentation.onesignal.com).
 - **API ground truth:** the skills are pinned to a verified API surface in `references/api-reference.md`
