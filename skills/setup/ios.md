@@ -130,7 +130,7 @@ Use the template [assets/ios/OneSignalManager.swift.tmpl](assets/ios/OneSignalMa
 Use the verified template [assets/ios/OneSignalSetupVerification.swift.tmpl](assets/ios/OneSignalSetupVerification.swift.tmpl) — write it as-is (no substitution needed). Do NOT hand-write this file. It works for both UIKit and SwiftUI apps; call `OneSignalSetupVerification.install()` once from your launch context right after `OneSignal.initialize(...)`. Every API in it is validated against the iOS SDK source and the file is **compile-verified** against the real iOS SDK + a faithful OneSignal stub by the plugin repository's `compile_check_ios.sh` check (which also proves the check rejects the fabricated call shapes below). **Use the real observer API** — do NOT wire verification to a `NotificationCenter` event (an eval fabrication: agents listened for a OneSignal registration notification the SDK never posts; it compiles and is functionally dead). The correct surface:
 - conform to `OSPushSubscriptionObserver` and implement `func onPushSubscriptionDidChange(state: OSPushSubscriptionChangedState)`; read `state.current.id` (type `String?`).
 - register with `OneSignal.User.pushSubscription.addObserver(self)`; also read `OneSignal.User.pushSubscription.id` immediately (race guard).
-The Step-8 structural self-check (`verify_integration.py --platform ios`) fails the run on a missing `#if DEBUG` guard, a NotificationCenter observer in place of the real push observer, or 2 different App Groups in the app and extension entitlements. It reports, as warnings only, init outside a launch context, a missing NSE target or `OneSignalExtension` link, a missing App Group, a missing `OneSignalInAppMessages` link, and, when `OneSignalLocation` is linked, a missing location usage description. Fix every warning the iOS install should have prevented. Properties the helper must have (SKILL.md Step 6):
+The Step-8 structural self-check (`verify_integration.py --platform ios`) fails the run on a missing `#if DEBUG` guard, a NotificationCenter observer in place of the real push observer, or 2 different App Groups in the app and extension entitlements. It reports, as warnings only, init outside a launch context, no `requestPermission` call next to `OneSignal.initialize(...)` outside `#if DEBUG`, a missing NSE target or `OneSignalExtension` link, a missing App Group, a missing `OneSignalInAppMessages` link, and, when `OneSignalLocation` is linked, a missing location usage description. Fix every warning the iOS install should have prevented. Properties the helper must have (SKILL.md Step 6):
 - Guard on `#if DEBUG` so it never ships.
 - No permission request. On iOS the launch code owns the prompt ("Initialize at launch" above), so the request also runs in release builds.
 - Register the observer AND call `evaluate(OneSignal.User.pushSubscription.id)` immediately (race guard).
@@ -149,9 +149,10 @@ apply, consent included). Run exactly one of:
   `aps-environment` entitlement, the pbxproj build settings, the `requestPermission`
   call after `OneSignal.initialize(...)`, the `OneSignalNotificationServiceExtension` target with
   `OneSignalExtension` linked, and the same App Group in both entitlements files. Do not
-  decide the last 2 from your own reading: run the Step-8 self-check
-  (`verify_integration.py --platform ios`) first, and both `ios_nse_present` and
-  `ios_app_group_matches` must pass:
+  decide the permission request, the extension, or the App Group from your own reading:
+  run the Step-8 self-check (`verify_integration.py --platform ios`) first, and
+  `ios_permission_requested_at_launch`, `ios_nse_present`, and `ios_app_group_matches`
+  must pass. If the permission row fails, add the call and run the self-check again:
   `bash <plugin>/scripts/checkpoint.sh setup.platform_config ok`
 - The pbxproj format did not match and you handed the capability toggles or the NSE
   target creation to the human in Xcode, or one of those 2 rows still fails after you
