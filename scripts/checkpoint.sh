@@ -60,7 +60,7 @@
 #   message=<one readable line built from the fields above>
 #
 # The server reserves 2 of those names: `message` becomes the log body and
-# `timestamp` becomes the record time. Every other key is stored as sent.
+# `timestamp` becomes the record time.
 #
 # `timestamp` is the EVENT time, so a buffered event flushed minutes later still
 # reports the moment it happened rather than the moment it was sent.
@@ -542,12 +542,7 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# app_id — REQUIRED by the ingestion endpoint. It is passed as a
-# query parameter and validated: must parse as a UUID (else 400) and the app
-# must be Enabled (else 403), unless the UUID is in a server-side
-# allow-list, which bypasses the status check.
-#
-# There is no other authentication on that endpoint. app_id is the whole gate.
+# app_id — REQUIRED by the ingestion endpoint, as a UUID query parameter.
 #
 # Resolution mirrors the endpoint: env -> project file -> skill conf.
 # ---------------------------------------------------------------------------
