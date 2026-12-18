@@ -427,6 +427,44 @@ class Checks:
                  "" if launch else "OneSignal.initialize is not in an AppDelegate/@main App launch context "
                  "(if it's in a View, cold-start push/deep links break)")
 
+    def ios_permission_requested_at_launch(self):
+        # The iOS debug helper does not prompt: the launch code requests permission
+        # right after initialize, in every build. Without that call a release build
+        # never prompts and the app gets no push subscribers. A warning, not an
+        # error, because a user who prompts from an in-app message may remove it.
+        call = re.compile(r"OneSignal\.Notifications\.requestPermission\s*\(")
+        found, debug_only = False, False
+        for fp in walk_files(self.root):
+            if not fp.endswith(".swift") or "verification" in os.path.basename(fp).lower():
+                continue
+            txt = read(fp)
+            if "OneSignal.initialize" not in txt:
+                continue
+            depth = 0
+            for line in txt.splitlines():
+                s = line.strip()
+                if depth:
+                    if s.startswith("#if"):
+                        depth += 1
+                    elif s.startswith("#endif"):
+                        depth -= 1
+                    elif depth == 1 and s.startswith(("#else", "#elseif")):
+                        depth = 0
+                elif re.match(r"#if\s+DEBUG\b", s):
+                    depth = 1
+                if call.search(line) and not s.startswith("//"):
+                    if depth:
+                        debug_only = True
+                    else:
+                        found = True
+        detail = ""
+        if not found:
+            detail = ("OneSignal.Notifications.requestPermission(...) is only inside #if DEBUG in the launch code"
+                      if debug_only else
+                      "no OneSignal.Notifications.requestPermission(...) next to OneSignal.initialize(...)")
+            detail += " — release builds never prompt for push permission (ios.md, Initialize at launch)"
+        self.add("ios_permission_requested_at_launch", found, "warn", detail)
+
     def ios_verification_debug_guarded(self):
         vfiles = [fp for fp in walk_files(self.root) if "verification" in os.path.basename(fp).lower() and fp.endswith(".swift")]
         if not vfiles:
@@ -748,7 +786,8 @@ class Checks:
             # Unity ships via .unitypackage/UPM (a GUI step, no text manifest we can
             # structurally assert), so it runs the universal checks only.
             "unity": [],
-            "ios": [self.ios_init_in_launch, self.ios_verification_debug_guarded,
+            "ios": [self.ios_init_in_launch, self.ios_permission_requested_at_launch,
+                    self.ios_verification_debug_guarded,
                     self.ios_verification_uses_push_observer, self.ios_nse_present,
                     self.ios_app_group_matches, self.ios_in_app_messages_linked,
                     self.ios_location_usage_description],
