@@ -14,9 +14,9 @@ After you sign in with your OneSignal account, Claude can work with the apps tha
 
 What Claude can do depends on your OneSignal permissions and which channels your app has set up.
 
-In Claude Code, the plugin also adds three skills that onboard your own codebase onto OneSignal:
+In Claude Code and Codex, the plugin also adds three skills that onboard your own codebase onto OneSignal:
 install the SDK, set up push credentials, and confirm that a real notification reaches your device.
-See [SDK setup skills](#sdk-setup-skills-claude-code).
+See [SDK setup skills](#sdk-setup-skills).
 
 ### Try asking
 
@@ -33,11 +33,12 @@ See [SDK setup skills](#sdk-setup-skills-claude-code).
 | OneSignal MCP tools | Connect OneSignal from the plugin's **Connectors** tab, then sign in | Loads with the plugin. Sign in with `/mcp` → **onesignal** → **Authenticate** |
 | SDK setup skills | Built for a local codebase, so use them in Claude Code | Loads with the plugin |
 
-The plugin is also available for [Codex](#install-in-codex). This README covers every install path.
+The plugin also works in [Codex](#install-in-codex), where it runs the same SDK setup skills and
+connects the same OneSignal MCP server. This README covers every install path.
 
 ---
 
-## SDK setup skills (Claude Code)
+## SDK setup skills
 
 The setup skills run in your local coding agent, on your machine, with your approval. They never
 send your source code anywhere.
@@ -341,8 +342,9 @@ codex plugin add onesignal@onesignal
 
 ## Using this with Grok Build, formerly Cursor (and other agents)
 
-Cursor is now Grok Build. Grok Build loads plugins, but this repository doesn't ship its manifest
-(`.cursor-plugin/plugin.json`) yet, so it doesn't install as a Grok Build plugin today. Until it does:
+Cursor is now Grok Build. This repository doesn't ship a Grok Build plugin manifest, so it doesn't
+install as a plugin there today. Config paths and the marketplace link below still use the Cursor
+name. Until a manifest ships:
 
 - **Skills as context (works):** The skills in `skills/<name>/SKILL.md` and the shared docs in
   `references/*.md` are plain Markdown playbooks. You can point Grok Build's agent at them — attach the
