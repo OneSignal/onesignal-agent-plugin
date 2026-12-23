@@ -1,0 +1,46 @@
+# The Claude directory refuses an update that adds, removes, or replaces any image or
+# font compared with the live version, unless an appeal explains the change (AGENT.md,
+# "Image changes need a Claude directory appeal"). This check fails a pull request that
+# changes an image or font, so the change is a planned decision and not a surprise.
+# The `directory-appeal` label means the team agreed on the change and will appeal.
+# The check always runs and passes when no image or font changes, so it can be required.
+name: Image guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  image-guard:
+    name: image-guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Fail when an image or font changes without the appeal label
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          changed=$(git diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA" \
+            | grep -iE '\.(png|jpe?g|gif|webp|ico|svg|bmp|avif|woff2?|ttf|otf|eot)$' || true)
+          if [ -z "$changed" ]; then
+            echo "No image or font changed."
+            exit 0
+          fi
+          echo "Changed images and fonts:"
+          echo "$changed"
+          case ",$LABELS," in
+            *,directory-appeal,*)
+              echo "The directory-appeal label is set. Appeal the refused version in the developer portal."
+              exit 0
+              ;;
+          esac
+          echo "::error::This pull request changes an image or font. The Claude directory refuses the next version unless you appeal. Read 'Image changes need a Claude directory appeal' in AGENT.md. When the team agrees on the change, add the directory-appeal label."
+          exit 1

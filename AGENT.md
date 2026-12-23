@@ -98,11 +98,26 @@ Do not break these without a decision from the team:
 - **`checkpoint.sh` owns the run ID.** Skills never read, write, or reset `.onesignal/run_id`.
 - **Image changes need a Claude directory appeal.** The Claude directory refuses an update
   that adds, removes, or replaces any image or font compared with the live version, unless the
-  change is explained in an appeal. This includes every file in `assets/` and the `icon` path,
-  even when the change is only for the Codex manifest. Before you change an image, agree with the
-  team that it's needed, then appeal the refused version in the developer portal
-  (claude.ai/directory/manage) and say why. The 1.3.0 asset refresh (`9988b06`) is an example: every
-  version after it was refused until it was appealed.
+  change is explained in an appeal. The public directory docs do not state this rule; it comes
+  from the refusal message in the developer portal. It covers every file in `assets/` and the
+  `icon` path, even when the change is only for the Codex manifest, because the directory reads
+  the whole repository. The 1.3.1 listing refresh (`9988b06`) is an example: every version after
+  it was refused until it was appealed.
+
+  The `image-guard` check (`.github/workflows/image-guard.yml`) fails a pull request that
+  changes an image or font. To make a planned change:
+  1. Agree with the team that the change is needed, and batch every image change into one pull
+     request. Each image change costs one appeal.
+  2. Add the `directory-appeal` label to the pull request. The check then passes.
+  3. After the release, appeal the refused version in the developer portal
+     (claude.ai/directory/manage) and say why the images changed.
+  4. Merge no other change until the appeal is decided. The directory follows commits on the
+     tracked branch, so each commit becomes a new version that is compared with the same live
+     version.
+
+  Do not move the icon to `.claude-plugin/icon.png` as a stand-alone change. The directory
+  validator suggests it, but the move adds and removes an image and needs an appeal. Do it in
+  the next planned image change.
 
 ## How to verify a change
 
@@ -116,7 +131,9 @@ gitignored here), and send eval changes to that repository, not to this one. Che
 says when to run it. `.github/workflows/ci.yml`
 runs checks 1 to 4 below on every pull request, runs check 5 when an iOS template or its
 script changes, and adds `claude plugin validate` and a Python 3.7 pass. Branch protection on
-`main` must require the `checks` and `python-floor` jobs. For local checks:
+`main` must require the `checks` and `python-floor` jobs. A separate workflow,
+`image-guard.yml`, fails a pull request that changes an image or font unless it has the
+`directory-appeal` label (see "Invariants"). For local checks:
 
 1. Python scripts: `python3 -m py_compile scripts/*.py`.
 2. JSON files: `python3 -m json.tool` on `.claude-plugin/plugin.json`,
