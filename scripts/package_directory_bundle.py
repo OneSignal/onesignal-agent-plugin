@@ -778,9 +778,12 @@ def self_test(source):
 
         bad = os.path.join(tmp, "bad-brand-asset")
         copy_source_subset(source, bad)
-        os.remove(os.path.join(bad, ASSETS_DIR, "logomark.png"))
+        path = os.path.join(bad, CODEX_MANIFEST)
+        manifest = json.loads(read_text(path))
+        logo_path = manifest["interface"]["logo"]
+        os.remove(os.path.join(bad, logo_path[2:]))
         ok = expect_failure("manifest logo that points to a missing file", bad, os.path.join(tmp, "bad-brand-asset-work"),
-                            "interface.logo points to ./assets/logomark.png, which does not exist") and ok
+                            "interface.logo points to %s, which does not exist" % logo_path) and ok
 
         bad = os.path.join(tmp, "bad-dark-brand-asset")
         copy_source_subset(source, bad)
