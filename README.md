@@ -1,10 +1,12 @@
-# OneSignal for Claude
+# OneSignal plugin for AI agents
 
-Use OneSignal in Claude to send and measure customer messaging, and to set up the OneSignal SDK in
-your own app.
+Use OneSignal from your AI agent to send and measure customer messaging, and to set up the OneSignal
+SDK in your own app. The plugin works in [Claude](#install-in-claude-code) and in
+[Codex and ChatGPT](#install-in-codex).
 
-The plugin connects Claude to the OneSignal MCP server (`https://api.onesignal.com/mcp/oauth`).
-After you sign in with your OneSignal account, Claude can work with the apps that account can access:
+The plugin connects your agent to the OneSignal MCP server (`https://api.onesignal.com/mcp/oauth`).
+After you sign in with your OneSignal account, the agent can work with the apps that account can
+access:
 
 - **Messages:** create templates and in-app messages, and send email, push, or SMS to a segment or a
   user after you review the audience, content, and timing.
@@ -12,7 +14,7 @@ After you sign in with your OneSignal account, Claude can work with the apps tha
 - **Results:** compare delivery and clicks across messages, see how Journey steps performed, and check
   email deliverability.
 
-What Claude can do depends on your OneSignal permissions and which channels your app has set up.
+What the agent can do depends on your OneSignal permissions and which channels your app has set up.
 
 In Claude Code and Codex, the plugin also adds three skills that onboard your own codebase onto OneSignal:
 install the SDK, set up push credentials, and confirm that a real notification reaches your device.
@@ -24,17 +26,16 @@ See [SDK setup skills](#sdk-setup-skills).
 - "What segments do I have that could reach trial users who haven't subscribed?"
 - "Draft a win-back Journey for lapsed subscribers: a push reminder, a two-day wait, then a follow-up
   email."
-- In Claude Code: "Set up OneSignal push notifications in this app."
+- In a coding agent: "Set up OneSignal push notifications in this app."
 
 ### Where it works
 
-| | Claude chat and Cowork | Claude Code |
-|---|---|---|
-| OneSignal MCP tools | Connect OneSignal from the plugin's **Connectors** tab, then sign in | Loads with the plugin. Sign in with `/mcp` → **onesignal** → **Authenticate** |
-| SDK setup skills | Built for a local codebase, so use them in Claude Code | Loads with the plugin |
+| | Claude chat and Cowork | Claude Code | Codex and ChatGPT |
+|---|---|---|---|
+| OneSignal MCP tools | Connect OneSignal from the plugin's **Connectors** tab, then sign in | Loads with the plugin. Sign in with `/mcp` → **onesignal** → **Authenticate** | Depends on the install path. See [After install](#after-install-1) |
+| SDK setup skills | Built for a local codebase, so use them in a coding agent | Loads with the plugin | Loads with the plugin, in the Codex CLI and the ChatGPT desktop app |
 
-The plugin also works in [Codex](#install-in-codex), where it runs the same SDK setup skills and
-connects the same OneSignal MCP server. This README covers every install path.
+This README covers every install path.
 
 ---
 
