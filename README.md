@@ -1,18 +1,46 @@
-# OneSignal onboarding plugin for coding agents
+# OneSignal for Claude
 
-A customer-facing plugin for [Claude Code](#install-in-claude-code) and [Codex](#install-in-codex)
-that helps you onboard your **own codebase** onto [OneSignal](https://onesignal.com). Point your
-coding agent at your project and it will install the SDK, set up your app and push credentials, and
-verify a real push actually gets delivered — all while following a strict safety contract for how it
-touches your repo and your secrets.
+Use OneSignal in Claude to send and measure customer messaging, and to set up the OneSignal SDK in
+your own app.
 
-The plugin ships **skills only** (plus an optional MCP connection). Every action against your files is
-performed by your local coding agent, on your machine, with your approval. Nothing in this plugin
-sends your source code anywhere.
+The plugin connects Claude to the OneSignal MCP server (`https://api.onesignal.com/mcp/oauth`).
+After you sign in with your OneSignal account, Claude can work with the apps that account can access:
+
+- **Messages:** create templates and in-app messages, and send email, push, or SMS to a segment or a
+  user after you review the audience, content, and timing.
+- **Journeys and audiences:** draft Journeys, look up segments and their filters, and create segments.
+- **Results:** compare delivery and clicks across messages, see how Journey steps performed, and check
+  email deliverability.
+
+What Claude can do depends on your OneSignal permissions and which channels your app has set up.
+
+In Claude Code, the plugin also adds three skills that onboard your own codebase onto OneSignal:
+install the SDK, set up push credentials, and confirm that a real notification reaches your device.
+See [SDK setup skills](#sdk-setup-skills-claude-code).
+
+### Try asking
+
+- "Compare last week's push campaigns by delivery and clicks. Which had the highest click-through rate?"
+- "What segments do I have that could reach trial users who haven't subscribed?"
+- "Draft a win-back Journey for lapsed subscribers: a push reminder, a two-day wait, then a follow-up
+  email."
+- In Claude Code: "Set up OneSignal push notifications in this app."
+
+### Where it works
+
+| | Claude chat and Cowork | Claude Code |
+|---|---|---|
+| OneSignal MCP tools | Connect OneSignal from the plugin's **Connectors** tab, then sign in | Loads with the plugin. Sign in with `/mcp` → **onesignal** → **Authenticate** |
+| SDK setup skills | Built for a local codebase, so use them in Claude Code | Loads with the plugin |
+
+The plugin is also available for [Codex](#install-in-codex). This README covers every install path.
 
 ---
 
-## What's in the box: the 3 skills
+## SDK setup skills (Claude Code)
+
+The setup skills run in your local coding agent, on your machine, with your approval. They never
+send your source code anywhere.
 
 The skills form an onboarding **funnel** — each stage hands off to the next. You can also invoke any
 skill directly.
@@ -36,7 +64,7 @@ before writes.
 
 ---
 
-## Prerequisites
+## Prerequisites for the SDK setup skills
 
 - **Python 3.7 or newer** on your `PATH` (`python3`). The setup/verify skills run small
   stdlib-only helper scripts in `scripts/` (exact version resolver, platform
@@ -340,6 +368,18 @@ wire yourself," not a one-click plugin.
 
 Every skill that touches your repo follows a binding **safety contract** (`references/safety-contract.md`).
 The essentials:
+
+- **Network endpoints.** The plugin contacts only OneSignal hosts:
+  - `https://api.onesignal.com/mcp/oauth`, the OneSignal MCP server, after you sign in.
+  - `https://api.onesignal.com/sdk/agent-progress`, for the optional onboarding checkpoints below,
+    and only after you consent.
+  - The OneSignal REST API on `api.onesignal.com`, when a setup skill provisions an app or uploads
+    push credentials with the keys you set in your environment.
+  - `https://onesignal.github.io/sdk-releases/releases.json`, the public OneSignal SDK release feed,
+    which the setup skill reads to pick the current stable SDK version.
+
+  The setup skill also runs your own package manager (npm, Gradle, CocoaPods, and so on) to install
+  the OneSignal SDK, with your approval.
 
 - **Onboarding checkpoints are optional.** The first funnel skill you run (setup,
   credentials, or verify) asks, separately from any network-access prompt, before
