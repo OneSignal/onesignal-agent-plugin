@@ -1,12 +1,12 @@
 {
   "name": "onesignal",
-  "description": "OneSignal onboarding for coding agents: install the OneSignal SDK, set up your push credentials, and verify that a real notification reaches your device.",
+  "description": "Use OneSignal in Claude to send email, push notifications, and SMS, create in-app messages, build Journeys and segments, compare campaign results, and set up the OneSignal SDK.",
   "owner": { "name": "OneSignal", "url": "https://onesignal.com" },
   "plugins": [
     {
       "name": "onesignal",
       "source": "./",
-      "description": "OneSignal onboarding for coding agents: install the OneSignal SDK, set up your push credentials, and verify that a real notification reaches your device."
+      "description": "Use OneSignal in Claude to send email, push notifications, and SMS, create in-app messages, build Journeys and segments, compare campaign results, and set up the OneSignal SDK."
     }
   ]
 }

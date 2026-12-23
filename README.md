@@ -114,7 +114,7 @@ plugin, then add + install it.
        {
          "name": "onesignal",
          "source": "./onesignal-agent-plugin",
-         "description": "OneSignal onboarding for coding agents: install the OneSignal SDK, set up your push credentials, and verify that a real notification reaches your device."
+         "description": "Use OneSignal in Claude to send email, push notifications, and SMS, create in-app messages, build Journeys and segments, compare campaign results, and set up the OneSignal SDK."
        }
      ]
    }
