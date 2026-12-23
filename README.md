@@ -104,6 +104,20 @@ before writes.
 > ([Create plugins](https://code.claude.com/docs/en/plugins),
 > [Discover & install plugins](https://code.claude.com/docs/en/discover-plugins)).
 
+### Recommended — install from the Claude directory
+
+OneSignal is listed in the Claude directory, and Anthropic reviews each version before it goes live.
+
+- **Claude apps (chat and Cowork):** open **Customize → Plugins → Discover**, find **OneSignal**, and
+  add it. Then connect OneSignal from the plugin's **Connectors** tab and sign in with your OneSignal
+  account.
+- **Claude Code:** run `/plugin directory`, find **OneSignal**, and install it. A plugin you add on
+  claude.ai also reaches Claude Code at the next session start. Sign in with `/mcp` → **onesignal** →
+  **Authenticate**.
+
+The directory can lag this repository by a version. To run the newest build, use one of the options
+below.
+
 ### Option A — quick try (no install)
 
 Load the plugin directly from its directory for a single session:
@@ -325,19 +339,19 @@ codex plugin add onesignal@onesignal
 
 ---
 
-## Using this with Cursor (and other agents)
+## Using this with Grok Build, formerly Cursor (and other agents)
 
-**Cursor does not support Claude Code plugins.** There is no `/plugin` mechanism and no automatic skill
-loading in Cursor. Be aware of what this plugin can and can't do there:
+Cursor is now Grok Build. Grok Build loads plugins, but this repository doesn't ship its manifest
+(`.cursor-plugin/plugin.json`) yet, so it doesn't install as a Grok Build plugin today. Until it does:
 
 - **Skills as context (works):** The skills in `skills/<name>/SKILL.md` and the shared docs in
-  `references/*.md` are plain Markdown playbooks. You can point Cursor's agent at them — attach the
+  `references/*.md` are plain Markdown playbooks. You can point Grok Build's agent at them — attach the
   relevant `SKILL.md` (and the `references/` files it links) as context, or paste the skill body into
-  the chat — and Cursor's model can follow the same steps. The safety contract in
+  the chat — and its model can follow the same steps. The safety contract in
   `references/safety-contract.md` still applies; include it so the agent honors the read/write and
   secrets rules.
-- **The OneSignal MCP (works):** Cursor *does* support MCP, and OneSignal has an official listing in
-  the [Cursor Marketplace](https://cursor.com/marketplace/onesignal). Install that plugin — it
+- **The OneSignal MCP (works):** Grok Build supports MCP, and OneSignal has an official listing in
+  its marketplace ([cursor.com/marketplace/onesignal](https://cursor.com/marketplace/onesignal)). Install that plugin — it
   configures the hosted MCP server for you — then authenticate from **Settings → MCP & Integrations**
   (an OneSignal sign-in page opens in your browser; there is no App ID or key to paste). To wire the
   connection by hand instead, add the endpoint to `~/.cursor/mcp.json` (all projects) or
@@ -351,16 +365,16 @@ loading in Cursor. Be aware of what this plugin can and can't do there:
     }
   }
   ```
-  Then restart Cursor and authenticate the same way. (This mirrors OneSignal's own Cursor instructions
+  Then restart Grok Build and authenticate the same way. (This mirrors OneSignal's own Cursor instructions
   on the MCP docs page.)
-- **What won't happen automatically:** these features need a plugin host. In Cursor you drive the
-  skills manually by supplying them as context.
+- **What won't happen automatically:** until the Grok Build manifest ships, you drive the skills
+  manually by supplying them as context.
   - Model-invoked skill triggering: Claude Code and Codex.
   - Namespaced `/onesignal:*` commands: Claude Code.
   - The plugin's `.mcp.json` auto-connecting: Claude Code, and Codex Option B.
 
-No false promises: outside Claude Code and Codex this is "high-quality playbooks + an MCP connection you
-wire yourself," not a one-click plugin.
+Outside Claude and Codex, this is a set of playbooks plus an MCP connection you set up yourself, not
+a one-click plugin.
 
 ---
 
