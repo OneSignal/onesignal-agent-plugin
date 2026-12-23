@@ -1,18 +1,50 @@
-# OneSignal onboarding plugin for coding agents
+# OneSignal plugin for AI agents
 
-A customer-facing plugin for [Claude Code](#install-in-claude-code) and [Codex](#install-in-codex)
-that helps you onboard your **own codebase** onto [OneSignal](https://onesignal.com). Point your
-coding agent at your project and it will install the SDK, set up your app and push credentials, and
-verify a real push actually gets delivered — all while following a strict safety contract for how it
-touches your repo and your secrets.
+Use OneSignal from your AI agent to send and measure customer messaging, and to set up the OneSignal
+SDK in your own app. The plugin works in [Claude](#install-in-claude) and in
+[Codex and ChatGPT](#install-in-codex).
 
-The plugin ships **skills only** (plus an optional MCP connection). Every action against your files is
-performed by your local coding agent, on your machine, with your approval. Nothing in this plugin
-sends your source code anywhere.
+The plugin connects your agent to the OneSignal MCP server (`https://api.onesignal.com/mcp/oauth`).
+After you sign in with your OneSignal account, the agent can work with the apps that account can
+access:
+
+- **Messages:** create templates and in-app messages, and send email, push, or SMS to a segment or a
+  user after you review the audience, content, and timing.
+- **Journeys and audiences:** draft Journeys, look up segments and their filters, and create segments.
+- **Results:** compare delivery and clicks across messages, see how Journey steps performed, and check
+  email deliverability.
+
+What the agent can do depends on your OneSignal permissions and which channels your app has set up.
+The OneSignal MCP server is in open beta, and an app may need enablement before most tools are
+available. See [Optional: connect the OneSignal MCP server](#optional-connect-the-onesignal-mcp-server).
+
+In Claude Code and Codex, the plugin also adds three skills that onboard your own codebase onto OneSignal:
+install the SDK, set up push credentials, and confirm that a real notification reaches your device.
+See [SDK setup skills](#sdk-setup-skills).
+
+### Try asking
+
+- "Compare last week's push campaigns by delivery and clicks. Which had the highest click-through rate?"
+- "What segments do I have that could reach trial users who haven't subscribed?"
+- "Draft a win-back Journey for lapsed subscribers: a push reminder, a two-day wait, then a follow-up
+  email."
+- In a coding agent: "Set up OneSignal push notifications in this app."
+
+### Where it works
+
+| | Claude chat and Cowork | Claude Code | Codex and ChatGPT |
+|---|---|---|---|
+| OneSignal MCP tools | Connect OneSignal from the plugin's **Connectors** tab, then sign in | Loads with the plugin. Sign in with `/mcp` → **onesignal** → **Authenticate** | Depends on the install path. See [After install](#after-install-1) |
+| SDK setup skills | Built for a local codebase, so use them in a coding agent | Loads with the plugin | Loads with the plugin, in the Codex CLI and the ChatGPT desktop app |
+
+This README covers every install path.
 
 ---
 
-## What's in the box: the 3 skills
+## SDK setup skills
+
+The setup skills run in your local coding agent, on your machine, with your approval. They never
+send your source code anywhere.
 
 The skills form an onboarding **funnel** — each stage hands off to the next. You can also invoke any
 skill directly.
@@ -36,7 +68,7 @@ before writes.
 
 ---
 
-## Prerequisites
+## Prerequisites for the SDK setup skills
 
 - **Python 3.7 or newer** on your `PATH` (`python3`). The setup/verify skills run small
   stdlib-only helper scripts in `scripts/` (exact version resolver, platform
@@ -69,10 +101,25 @@ before writes.
 
 ---
 
-## Install in Claude Code
+## Install in Claude
 
-> Requires a recent Claude Code (the `/plugin` command must exist; if it doesn't, update Claude Code).
-> All commands below are copied from the official Claude Code plugin docs
+### Recommended — install from the Claude directory
+
+OneSignal is listed in the [Claude directory](https://claude.ai/plugins/id/7d5c50b2-217d-4380-bb16-2c09f680b79e%40anthropic-plugin-directory).
+
+- **Claude apps (chat and Cowork):** open **Customize → Plugins → Discover**, find **OneSignal**, and
+  add it. Then connect OneSignal from the plugin's **Connectors** tab and sign in with your OneSignal
+  account.
+- **Claude Code:** needs a recent Claude Code (the `/plugin` command must exist; if it doesn't,
+  update Claude Code). Run `/plugin directory`, find **OneSignal**, and install it. A plugin you add on
+  claude.ai also reaches Claude Code at the next session start. Sign in with `/mcp` → **onesignal** →
+  **Authenticate**.
+
+The directory follows commits to this repository, not only releases. It checks each new commit
+before it publishes it, so a directory install can lag this repository. To run the newest build, use
+one of the options below.
+
+> The commands in Options A to C are copied from the official Claude Code plugin docs
 > ([Create plugins](https://code.claude.com/docs/en/plugins),
 > [Discover & install plugins](https://code.claude.com/docs/en/discover-plugins)).
 
@@ -114,7 +161,7 @@ plugin, then add + install it.
        {
          "name": "onesignal",
          "source": "./onesignal-agent-plugin",
-         "description": "OneSignal onboarding for coding agents: install the OneSignal SDK, set up your push credentials, and verify that a real notification reaches your device."
+         "description": "Use OneSignal in Claude to send email, push notifications, and SMS, create in-app messages, build Journeys and segments, compare campaign results, and set up the OneSignal SDK."
        }
      ]
    }
@@ -297,19 +344,19 @@ codex plugin add onesignal@onesignal
 
 ---
 
-## Using this with Cursor (and other agents)
+## Using this with Grok Build, formerly Cursor (and other agents)
 
-**Cursor does not support Claude Code plugins.** There is no `/plugin` mechanism and no automatic skill
-loading in Cursor. Be aware of what this plugin can and can't do there:
+Cursor is now Grok Build. The config paths and the marketplace link below still use the Cursor name.
+You can use the OneSignal MCP server and the setup skills there:
 
 - **Skills as context (works):** The skills in `skills/<name>/SKILL.md` and the shared docs in
-  `references/*.md` are plain Markdown playbooks. You can point Cursor's agent at them — attach the
+  `references/*.md` are plain Markdown playbooks. You can point Grok Build's agent at them — attach the
   relevant `SKILL.md` (and the `references/` files it links) as context, or paste the skill body into
-  the chat — and Cursor's model can follow the same steps. The safety contract in
+  the chat — and its model can follow the same steps. The safety contract in
   `references/safety-contract.md` still applies; include it so the agent honors the read/write and
   secrets rules.
-- **The OneSignal MCP (works):** Cursor *does* support MCP, and OneSignal has an official listing in
-  the [Cursor Marketplace](https://cursor.com/marketplace/onesignal). Install that plugin — it
+- **The OneSignal MCP (works):** Grok Build supports MCP, and OneSignal has an official listing in
+  its marketplace ([cursor.com/marketplace/onesignal](https://cursor.com/marketplace/onesignal)). Install that plugin — it
   configures the hosted MCP server for you — then authenticate from **Settings → MCP & Integrations**
   (an OneSignal sign-in page opens in your browser; there is no App ID or key to paste). To wire the
   connection by hand instead, add the endpoint to `~/.cursor/mcp.json` (all projects) or
@@ -323,16 +370,16 @@ loading in Cursor. Be aware of what this plugin can and can't do there:
     }
   }
   ```
-  Then restart Cursor and authenticate the same way. (This mirrors OneSignal's own Cursor instructions
+  Then restart Grok Build and authenticate the same way. (This mirrors OneSignal's own Cursor instructions
   on the MCP docs page.)
-- **What won't happen automatically:** these features need a plugin host. In Cursor you drive the
-  skills manually by supplying them as context.
+- **If you use Claude Code or Codex too:** Grok Build can find skills from a Claude Code or Codex
+  install, so `setup`, `credentials`, and `verify` may already show up with no manual step. Check
+  that they are listed in your Grok Build session.
+- **If you have no Claude Code or Codex install:** supply the skills as context yourself, as
+  described above. These features need a plugin host:
   - Model-invoked skill triggering: Claude Code and Codex.
   - Namespaced `/onesignal:*` commands: Claude Code.
   - The plugin's `.mcp.json` auto-connecting: Claude Code, and Codex Option B.
-
-No false promises: outside Claude Code and Codex this is "high-quality playbooks + an MCP connection you
-wire yourself," not a one-click plugin.
 
 ---
 
@@ -340,6 +387,18 @@ wire yourself," not a one-click plugin.
 
 Every skill that touches your repo follows a binding **safety contract** (`references/safety-contract.md`).
 The essentials:
+
+- **Network endpoints.** The plugin contacts only OneSignal hosts:
+  - `https://api.onesignal.com/mcp/oauth`, the OneSignal MCP server, after you sign in.
+  - `https://api.onesignal.com/sdk/agent-progress`, for the optional onboarding checkpoints below,
+    and only after you consent.
+  - The OneSignal REST API on `api.onesignal.com`, when a setup skill provisions an app, reads its
+    configuration, uploads push credentials, looks up your test device, or sends a test push.
+  - `https://onesignal.github.io/sdk-releases/releases.json`, the public OneSignal SDK release feed,
+    which the setup skill reads to pick the current stable SDK version.
+
+  The setup skill also runs your own package manager (npm, Gradle, CocoaPods, and so on) to install
+  the OneSignal SDK, with your approval.
 
 - **Onboarding checkpoints are optional.** The first funnel skill you run (setup,
   credentials, or verify) asks, separately from any network-access prompt, before
@@ -380,8 +439,10 @@ general caution for any agent plugin, not specific to OneSignal).
 ## Support & versioning
 
 - **Version:** see `version` in `.claude-plugin/plugin.json` (`.codex-plugin/plugin.json` has the
-  same value). Because a `version` is set, Claude Code only pulls updates when this field is bumped.
-  In Claude Code, update an installed copy with `/plugin marketplace update <marketplace-name>`
+  same value). For a marketplace install (Option B or C), Claude Code only pulls updates when this
+  field is bumped. A directory install updates from commits, as described in
+  [Install in Claude](#install-in-claude).
+  In Claude Code, update an installed marketplace copy with `/plugin marketplace update <marketplace-name>`
   then `/reload-plugins`. In Codex, follow the update steps in [Install in Codex](#install-in-codex).
 - **OneSignal support:** questions about your account, credentials, or the MCP beta →
   `support@onesignal.com` and the [OneSignal documentation](https://documentation.onesignal.com).
