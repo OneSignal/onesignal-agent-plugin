@@ -1,46 +1,68 @@
 {
   "name": "onesignal",
   "version": "1.3.0",
-  "description": "OneSignal onboarding for coding agents: install the OneSignal SDK, set up your push credentials, and verify that a real notification reaches your device.",
+  "description": "Send email, push, and SMS. Create in-app messages, build Journeys, segments, and templates, and compare message results with OneSignal in ChatGPT.",
   "author": {
     "name": "OneSignal",
     "url": "https://onesignal.com"
   },
-  "homepage": "https://documentation.onesignal.com",
+  "homepage": "https://onesignal.com",
   "repository": "https://github.com/OneSignal/onesignal-agent-plugin",
   "license": "MIT",
   "keywords": [
     "onesignal",
+    "marketing",
+    "marketing-automation",
+    "customer-engagement",
+    "lifecycle-marketing",
     "push-notifications",
-    "sdk-setup",
-    "onboarding",
-    "messaging"
+    "web-push",
+    "email",
+    "sms",
+    "rcs",
+    "in-app-messages",
+    "banners",
+    "journeys",
+    "audience-segmentation",
+    "campaign-analytics",
+    "messaging",
+    "mobile",
+    "ios",
+    "android",
+    "sdk-setup"
   ],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
+  "extensions": {
+    "com.openai": {
+      "publication": {
+        "release_notes": "OneSignal 1.3.1 refreshes the listing and icon and adds starter prompts for drafting a win-back Journey, finding an audience for trial conversion, and comparing push campaign results."
+      }
+    }
+  },
   "interface": {
     "displayName": "OneSignal",
-    "shortDescription": "Set up email, push, and SMS",
-    "longDescription": "OneSignal is a customer engagement platform for email, push notifications, SMS, in-app messaging, and Live Activities. This plugin brings OneSignal onboarding into Codex: point it at your codebase and it installs the SDK, sets up your push credentials, and verifies that a real notification reaches your device.\n\nOnce installed, describe what you want in plain language or invoke the plugin directly with @OneSignal.\n\nTry prompts like:\n@OneSignal send an email to promote our new product announcement.\n@OneSignal create an email template for our weekly newsletter.\n@OneSignal send an SMS to remind customers about their abandoned cart.\n@OneSignal text a discount code to my subscribers for this weekend's sale.\n@OneSignal set up push notifications in this app.\n@OneSignal upload my APNs .p8 key and Firebase service account to OneSignal.\n@OneSignal why isn't my push notification arriving on Android?\n@OneSignal send a test push to my device and confirm delivery.\n\nRequirements: A OneSignal account. A device, simulator, or browser that can receive push notifications.",
+    "shortDescription": "Email, push, in-app & Journeys",
+    "longDescription": "Use OneSignal in ChatGPT to identify, set up, and automate your message strategies. Build Journeys, prepare messages for your audiences, and see what’s working. Start with a goal or a campaign brief and work with data from your connected OneSignal app.\n\nBuild a Journey. Create a win-back draft for lapsed subscribers with a push reminder, a two-day wait, and a follow-up email. Save it in OneSignal for your team to review.\n\nFind the right audience. Look up existing segments and their filters, or create a segment with your data.\n\nPrepare and send messages. Create reusable templates and in-app messages. Send email, push, or SMS after reviewing the audience, content, and timing.\n\nSee what worked. Compare delivery and clicks across campaigns, see how individual Journey steps performed, and check email deliverability.\n\nConnect with a OneSignal account that has access to the app you want to work with. Available actions depend on your permissions and channel setup.\n\nFor developers in Codex: Get help setting up the OneSignal SDK, configuring push credentials, and running a test push.",
     "developerName": "OneSignal",
-    "category": "Developer Tools",
+    "category": "Business & Operations",
     "capabilities": [
-      "Interactive",
+      "Read",
       "Write"
     ],
-    "websiteURL": "https://documentation.onesignal.com",
+    "websiteURL": "https://onesignal.com",
     "supportURL": "https://github.com/OneSignal/onesignal-agent-plugin/issues",
     "privacyPolicyURL": "https://onesignal.com/privacy_policy",
     "termsOfServiceURL": "https://onesignal.com/tos",
     "defaultPrompt": [
-      "Set up OneSignal in this app.",
-      "Send an email to promote our new product.",
-      "Send a test push to my device and confirm delivery."
+      "Create a draft win-back Journey for lapsed subscribers with a push reminder, a two-day wait, and a follow-up email.",
+      "What segments and audience filters do I have in OneSignal that could help me reach trial users who haven’t subscribed?",
+      "Compare last week’s push campaigns by delivery and clicks. Which had the highest click-through rate?"
     ],
-    "brandColor": "#051B2C",
+    "brandColor": "#4E50D1",
     "brandColorDark": "#4E50D1",
-    "composerIcon": "./assets/composer-icon.svg",
-    "logo": "./assets/logomark.png",
-    "logoDark": "./assets/logomark-white.svg"
+    "composerIcon": "./assets/onesignal-profile.webp",
+    "logo": "./assets/onesignal-profile.webp",
+    "logoDark": "./assets/onesignal-profile.webp"
   }
 }
