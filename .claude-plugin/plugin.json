@@ -4,7 +4,7 @@
   "displayName": "OneSignal",
   "icon": "./assets/onesignal-profile.png",
   "description": "Use OneSignal in Claude to send email, push notifications, and SMS, create in-app messages, build Journeys and segments, compare campaign results, and set up the OneSignal SDK.",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "author": {
     "name": "OneSignal",
     "url": "https://onesignal.com"

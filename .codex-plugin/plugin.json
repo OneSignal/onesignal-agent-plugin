@@ -1,6 +1,6 @@
 {
   "name": "onesignal",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "Send email, push, and SMS. Create in-app messages, build Journeys, segments, and templates, and compare message results with OneSignal in ChatGPT.",
   "author": {
     "name": "OneSignal",
