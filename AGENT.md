@@ -28,7 +28,7 @@ repository.
 | `.claude-plugin/plugin.json` | Plugin manifest. The `version` field controls when Claude Code pulls updates. |
 | `.claude-plugin/marketplace.json` | Marketplace catalog. This repository is its own marketplace, named `onesignal`. |
 | `.codex-plugin/plugin.json` | Codex manifest. The `name` is the skill namespace in Codex (`onesignal:setup` on a marketplace install). The `interface` block holds the listing copy, legal URLs, and brand assets. The directory bundle ships a copy under the directory's own plugin name. |
-| `assets/` | Brand assets for the listings. The files come from the official OneSignal media kit. `composer-icon.svg` is the media-kit logomark on a white disc. The Codex manifest has no dark variant of `composerIcon`, and Codex shows that icon as an image with no container, so the icon needs its own background to read on a dark theme. |
+| `assets/` | Brand assets for the listings, from the official OneSignal media kit. `onesignal-profile.png` is the Claude listing icon (`icon` in `.claude-plugin/plugin.json`). `onesignal-profile.webp` is the Codex `logo`, `logoDark`, and `composerIcon`. Changing any file here changes the Claude listing's images; see "Invariants". |
 | `.mcp.json` | Declares the hosted OneSignal MCP endpoint. |
 | `endpoint.conf` | The checkpoint ingestion endpoint. The comment block in the file explains the path. |
 
@@ -96,6 +96,13 @@ Do not break these without a decision from the team:
 - **Secrets never enter the repository.** No REST API keys, org keys, `.p8` contents, or
   service-account JSON in any file or example. The App ID is public and can appear in examples.
 - **`checkpoint.sh` owns the run ID.** Skills never read, write, or reset `.onesignal/run_id`.
+- **Image changes need a Claude directory appeal.** The Claude directory refuses an update
+  that adds, removes, or replaces any image or font compared with the live version, unless the
+  change is explained in an appeal. This includes every file in `assets/` and the `icon` path,
+  even when the change is only for the Codex manifest. Before you change an image, agree with the
+  team that it's needed, then appeal the refused version in the developer portal
+  (claude.ai/directory/manage) and say why. The 1.3.0 asset refresh (`9988b06`) is an example: every
+  version after it was refused until it was appealed.
 
 ## How to verify a change
 
