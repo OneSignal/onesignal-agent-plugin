@@ -441,7 +441,7 @@ general caution for any agent plugin, not specific to OneSignal).
 - **Version:** see `version` in `.claude-plugin/plugin.json` (`.codex-plugin/plugin.json` has the
   same value). For a marketplace install (Option B or C), Claude Code only pulls updates when this
   field is bumped. A directory install updates from commits, as described in
-  [Install in Claude Code](#install-in-claude).
+  [Install in Claude](#install-in-claude).
   In Claude Code, update an installed marketplace copy with `/plugin marketplace update <marketplace-name>`
   then `/reload-plugins`. In Codex, follow the update steps in [Install in Codex](#install-in-codex).
 - **OneSignal support:** questions about your account, credentials, or the MCP beta →
