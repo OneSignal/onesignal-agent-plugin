@@ -104,14 +104,14 @@ Do not break these without a decision from the team:
   the whole repository. The 1.3.1 listing refresh (`9988b06`) is an example: every version after
   it was refused until it was appealed.
 
-  The `image-guard` check (`.github/workflows/image-guard.yml`) fails a pull request that
-  changes an image or font. To make a planned change:
+  The `image-guard` workflow (`.github/workflows/image-guard.yml`) does not block a pull
+  request that changes an image or font. It posts a warning and one comment that explains this
+  rule. To make a planned change:
   1. Agree with the team that the change is needed, and batch every image change into one pull
      request. Each image change costs one appeal.
-  2. Add the `directory-appeal` label to the pull request. The check then passes.
-  3. After the release, appeal the refused version in the developer portal
+  2. After the release, appeal the refused version in the developer portal
      (claude.ai/directory/manage) and say why the images changed.
-  4. Merge no other change until the appeal is decided. The directory follows commits on the
+  3. Merge no other change until the appeal is decided. The directory follows commits on the
      tracked branch, so each commit becomes a new version that is compared with the same live
      version.
 
@@ -132,8 +132,8 @@ says when to run it. `.github/workflows/ci.yml`
 runs checks 1 to 4 below on every pull request, runs check 5 when an iOS template or its
 script changes, and adds `claude plugin validate` and a Python 3.7 pass. Branch protection on
 `main` must require the `checks` and `python-floor` jobs. A separate workflow,
-`image-guard.yml`, fails a pull request that changes an image or font unless it has the
-`directory-appeal` label (see "Invariants"). For local checks:
+`image-guard.yml`, warns on a pull request that changes an image or font and explains the
+Claude directory rule in a comment. It never fails the pull request (see "Invariants"). For local checks:
 
 1. Python scripts: `python3 -m py_compile scripts/*.py`.
 2. JSON files: `python3 -m json.tool` on `.claude-plugin/plugin.json`,

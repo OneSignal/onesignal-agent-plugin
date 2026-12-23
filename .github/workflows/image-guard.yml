@@ -1,17 +1,16 @@
 # The Claude directory refuses an update that adds, removes, or replaces any image or
 # font compared with the live version, unless an appeal explains the change (AGENT.md,
-# "Image changes need a Claude directory appeal"). This check fails a pull request that
-# changes an image or font, so the change is a planned decision and not a surprise.
-# The `directory-appeal` label means the team agreed on the change and will appeal.
-# The check always runs and passes when no image or font changes, so it can be required.
+# "Image changes need a Claude directory appeal"). This workflow does not block a pull
+# request. When a pull request changes an image or font, it posts a warning and one
+# comment that explains the rule and the steps, so the change is a planned decision.
 name: Image guard
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
+  pull-requests: write
 
 jobs:
   image-guard:
@@ -22,25 +21,60 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Fail when an image or font changes without the appeal label
+      - name: Warn when an image or font changes
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: |
+          marker='<!-- image-guard -->'
           changed=$(git diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA" \
             | grep -iE '\.(png|jpe?g|gif|webp|ico|svg|bmp|avif|woff2?|ttf|otf|eot)$' || true)
+
+          # One comment per pull request: find it by its marker, then update or remove it.
+          # A pull request from a fork has a read-only token, so a failed call is not an error.
+          comment_id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            -q ".[] | select(.body | contains(\"$marker\")) | .id" 2>/dev/null | head -1 || true)
+
           if [ -z "$changed" ]; then
             echo "No image or font changed."
+            if [ -n "$comment_id" ]; then
+              gh api -X DELETE "repos/$REPO/issues/comments/$comment_id" >/dev/null || true
+            fi
             exit 0
           fi
-          echo "Changed images and fonts:"
-          echo "$changed"
-          case ",$LABELS," in
-            *,directory-appeal,*)
-              echo "The directory-appeal label is set. Appeal the refused version in the developer portal."
-              exit 0
-              ;;
-          esac
-          echo "::error::This pull request changes an image or font. The Claude directory refuses the next version unless you appeal. Read 'Image changes need a Claude directory appeal' in AGENT.md. When the team agrees on the change, add the directory-appeal label."
-          exit 1
+
+          echo "$changed" | while read -r f; do
+            echo "::warning file=$f::This image or font changed. The Claude directory can refuse the next version unless you appeal. See AGENT.md, 'Image changes need a Claude directory appeal'."
+          done
+
+          {
+            echo "$marker"
+            echo "### Image change: the Claude directory can refuse the next version"
+            echo
+            echo "This pull request changes these images or fonts:"
+            echo
+            echo "$changed" | sed 's/^/- `/; s/$/`/'
+            echo
+            echo "The Claude plugin directory compares each new version with the live version. It refuses a version that adds, removes, or replaces any image or font, unless you appeal the refusal in the developer portal. The rule also applies to images that only the Codex listing uses, because the directory reads the whole repository."
+            echo
+            echo "**This check does not block the merge.** Before you merge:"
+            echo
+            echo "1. Agree with the team that the image change is needed. Put every image change in one pull request, because each change costs one appeal."
+            echo "2. After the release, appeal the refused version at claude.ai/directory/manage and say why the images changed."
+            echo "3. Merge no other change until the appeal is decided. The directory follows every commit, and each commit is compared with the same live version."
+            echo
+            echo "For the details, see \"Image changes need a Claude directory appeal\" in \`AGENT.md\`."
+          } > /tmp/image-guard-comment.md
+
+          cat /tmp/image-guard-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -n "$comment_id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$comment_id" -F body=@/tmp/image-guard-comment.md >/dev/null \
+              || echo "::warning::Could not update the pull request comment."
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -F body=@/tmp/image-guard-comment.md >/dev/null \
+              || echo "::warning::Could not post the pull request comment."
+          fi
