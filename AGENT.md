@@ -4,7 +4,8 @@ Guidance for coding agents that work on this repository. Read this file before y
 
 ## What this repository is
 
-This repository is a customer-facing plugin for Claude Code and Codex. The plugin onboards a customer's own
+This repository is a customer-facing plugin for Claude Code, Codex, and Grok Build (formerly
+Cursor). Config paths keep the Cursor name. The plugin onboards a customer's own
 codebase onto OneSignal. The plugin ships skills (Markdown playbooks), deterministic Python
 scripts, and reference documents. The plugin contains no build step and no application code.
 
@@ -24,12 +25,15 @@ repository.
 | `skills/<name>/SKILL.md` | One skill per directory. Frontmatter holds `name` and `description`. Supporting docs sit beside the `SKILL.md`. |
 | `skills/setup/assets/` | Integration templates per platform. Every SDK API call in a template was validated against SDK source. |
 | `references/` | Shared contracts and verified facts. Skills link to them with relative paths. |
-| `scripts/` | Deterministic helpers: version resolution, platform detection, secret scan, structural verification, checkpoint transport. Two files are development tooling and never ship to customers: `compile_check_ios.sh` and `package_directory_bundle.py`. |
+| `scripts/` | Deterministic helpers: version resolution, platform detection, secret scan, structural verification, checkpoint transport. Three files are development tooling and never ship in the OpenAI directory bundle: `compile_check_ios.sh`, `package_directory_bundle.py`, and `validate_cursor_plugin.py`. |
 | `.claude-plugin/plugin.json` | Plugin manifest. The `version` field controls when Claude Code pulls updates. |
 | `.claude-plugin/marketplace.json` | Marketplace catalog. This repository is its own marketplace, named `onesignal`. |
 | `.codex-plugin/plugin.json` | Codex manifest. The `name` is the skill namespace in Codex (`onesignal:setup` on a marketplace install). The `interface` block holds the listing copy, legal URLs, and brand assets. The directory bundle ships a copy under the directory's own plugin name. |
-| `assets/` | Brand assets for the listings. The files come from the official OneSignal media kit. `composer-icon.svg` is the media-kit logomark on a white disc. The Codex manifest has no dark variant of `composerIcon`, and Codex shows that icon as an image with no container, so the icon needs its own background to read on a dark theme. |
-| `.mcp.json` | Declares the hosted OneSignal MCP endpoint. |
+| `.cursor-plugin/plugin.json` | Grok Build manifest. The `name` must stay `onesignal`, the identity of the published listing. It declares explicit paths for skills, rules, commands, and `.mcp.json`. The host looks for `mcp.json` by default, so the `mcpServers` path is required. |
+| `.cursor-plugin/marketplace.json` | Grok Build marketplace catalog with one entry. `source` is `.`, the repository root. |
+| `cursor/` | Components for Grok Build only: the `onesignal-setup` skill (plugin installation and MCP sign-in), 3 commands, and the always-on safety rule. |
+| `assets/` | Brand assets for the listings. The files come from the official OneSignal media kit. `composer-icon.svg` is the media-kit logomark on a white disc. The Codex manifest has no dark variant of `composerIcon`, and Codex shows that icon as an image with no container, so the icon needs its own background to read on a dark theme. The Grok Build `logo` reuses `onesignal-profile.png`. Reuse an existing file there: the Claude directory refuses an update that adds, removes, or replaces an image. |
+| `.mcp.json` | Declares the hosted OneSignal MCP endpoint for every host. It has no fixed OAuth client ID. |
 | `endpoint.conf` | The checkpoint ingestion endpoint. The comment block in the file explains the path. |
 
 ## Binding contracts
@@ -40,7 +44,10 @@ skill must not contradict them:
 - `references/safety-contract.md` — how skills touch customer repositories and secrets.
 - `references/telemetry-contract.md` — the milestone vocabulary and the checkpoint rules.
 
-If your change needs a new rule, change the contract first, then the skills.
+If your change needs a new rule, change the contract first, then the skills. When a change to
+the safety contract affects app selection, consent, or secrets, make the same change in
+`cursor/rules/onesignal-safety.mdc`. That rule must work when no skill is loaded, and it keeps
+its extra confirmation for large or production sends.
 
 ## Invariants
 
@@ -93,6 +100,12 @@ Do not break these without a decision from the team:
   enforces this convention, and any other spelling fails the check. The convention is what
   lets the packager build the self-contained bundle with one rewrite (see "The OpenAI
   directory bundle" below).
+- **Grok Build components stay in `cursor/`.** Claude Code, Codex, and the Grok Build Terminal
+  UI discover `skills/`, `commands/`, and similar folders at the plugin root. Keep components
+  for one host in `cursor/` and declare them in `.cursor-plugin/plugin.json`. Keep the names of
+  `setup`, `credentials`, and `verify`, because Claude Code and Codex users call them by those
+  names. Keep the names of the `onesignal-setup` skill and the 3 commands for existing users.
+  `onesignal-setup` covers only installation and sign-in; `setup` covers the SDK.
 - **Secrets never enter the repository.** No REST API keys, org keys, `.p8` contents, or
   service-account JSON in any file or example. The App ID is public and can appear in examples.
 - **`checkpoint.sh` owns the run ID.** Skills never read, write, or reset `.onesignal/run_id`.
@@ -113,23 +126,28 @@ script changes, and adds `claude plugin validate` and a Python 3.7 pass. Branch 
 
 1. Python scripts: `python3 -m py_compile scripts/*.py`.
 2. JSON files: `python3 -m json.tool` on `.claude-plugin/plugin.json`,
-   `.claude-plugin/marketplace.json`, `.codex-plugin/plugin.json`, and `.mcp.json`. Then
-   confirm the 3 version fields agree (see "Releases"); `package_directory_bundle.py --check`
-   in step 4 fails on a mismatch.
+   `.claude-plugin/marketplace.json`, `.codex-plugin/plugin.json`,
+   `.cursor-plugin/plugin.json`, `.cursor-plugin/marketplace.json`, and
+   `.mcp.json`. Then confirm the 5 version fields agree (see "Releases");
+   `package_directory_bundle.py --check` in step 4 fails on a mismatch.
 3. Skill links: confirm every relative link in a changed `SKILL.md` resolves to a file. The
    bundle gate in step 4 checks every link in `skills/` for you. Then run the portability
    check; it must print nothing (the second `grep` drops the `allowed-tools` frontmatter
    rules, the one place a host variable belongs; the bundle gate confirms they sit in the
    frontmatter and nowhere else):
-   `grep -rn 'CLAUDE_PLUGIN_ROOT\|PLUGIN_ROOT}\|/Users/\|/home/' skills/ references/ --include='*.md' | grep -v ':  - Bash(.*\${CLAUDE_PLUGIN_ROOT}/scripts/'`
+   `grep -rn 'CLAUDE_PLUGIN_ROOT\|PLUGIN_ROOT}\|/Users/\|/home/' skills/ references/ cursor/ --include='*.md' --include='*.mdc' | grep -v ':  - Bash(.*\${CLAUDE_PLUGIN_ROOT}/scripts/'`
 4. Bundle gate: `python3 scripts/package_directory_bundle.py --check`. The check builds the
    directory bundle in a temporary directory and fails on any path that does not resolve
    inside its skill folder. Run it after any change under `skills/`, `references/`, or
-   `scripts/`.
+   `scripts/`. Then run `python3 scripts/validate_cursor_plugin.py`. It checks the Grok Build
+   manifests, the MCP config, and the frontmatter of each declared component.
 5. iOS templates: run `scripts/compile_check_ios.sh` when a file under
    `skills/setup/assets/ios/` changes.
 6. Behavior changes: load the plugin with `claude --plugin-dir .` and run the changed skill
-   against a scratch project.
+   against a scratch project. For Grok Build, copy the tree into
+   `~/.cursor/plugins/local/onesignal/` with `rsync` (a symlink is skipped), reload the window,
+   and check the components in **Customize**. Uninstall the marketplace copy first, or give the
+   test copy another name, because Grok Build loads both.
 7. Behavior evals: when `checkpoint.sh` changes, run the checkpoint regression suite from
    the evals repository. When a skill, reference, script, or template changes, run the
    scenarios that cover the change, as the evals repository describes. Point the checkpoint
@@ -163,8 +181,8 @@ that artifact from this tree at release time:
 - It runs a structural gate on the result: the repository manifest has a kebab-case `name`,
   the bundle manifest has the directory's `name`, `skills` is `./skills/`, `mcpServers` is
   `./.mcp.json` and the file ships, the brand assets exist, every link and every
-  `<plugin>/scripts/<name>` call resolves inside its skill folder, and the 3 version fields
-  agree.
+  `<plugin>/scripts/<name>` call resolves inside its skill folder, nothing outside those 4
+  top-level entries ships, and the 5 version fields agree.
 
 Commands:
 
@@ -186,20 +204,22 @@ Code, copy `.claude-plugin/plugin.json` into the `--out` directory and run
 
 ## Releases
 
-The plugin version lives in 3 places. Bump all 3 together — they must never disagree:
+The plugin version lives in 5 places. Bump all 5 together — they must never disagree:
 
 - `version` in `.claude-plugin/plugin.json` — Claude Code pulls updates only when this
   field changes.
 - `version` in `.codex-plugin/plugin.json`.
+- `version` in `.cursor-plugin/plugin.json`.
+- `metadata.version` in `.cursor-plugin/marketplace.json`.
 - `PLUGIN_VERSION` in `scripts/checkpoint.sh` — every checkpoint reports this value as
   `skill_version`.
 
 Do not change the version in a feature or fix PR. The **Create Release PR** workflow writes
-the new version into all 3 places in the `chore: Release <version>` PR (see "The release
+the new version into all 5 places in the `chore: Release <version>` PR (see "The release
 process" below).
 
-Each release ships 2 artifacts: the tagged tree (Claude Code and the Codex marketplace
-install from it) and `onesignal-skills-<version>.zip` (the OpenAI directory upload). The
+Each release ships 2 artifacts: the tagged tree (Claude Code, the Codex marketplace, and
+Grok Build install from it) and `onesignal-skills-<version>.zip` (the OpenAI directory upload). The
 tag is the bare version (`1.1.0`, no `v` prefix), the same as the other SDK repositories.
 
 ### The release process
@@ -209,7 +229,7 @@ The workflows in `.github/workflows/` reuse `OneSignal/sdk-shared`:
 1. Run **Create Release PR** (`create-release-pr.yml`) from the Actions tab. It reads the
    merged PR titles since the latest stable version tag and picks the bump (`feat:` →
    minor, `fix:`/`perf:` → patch, `!:` → major), or takes a version override. It creates or
-   rebases `rel/<version>`, writes the version into the 3 files, commits
+   rebases `rel/<version>`, writes the version into the 5 files, commits
    `chore: Release <version>` (an empty commit when a change set already bumped the tree),
    and opens the `chore: Release <version>` PR with release notes built from the PR titles.
 2. Before merge, the release PR records 3 results, each with its session IDs or command:
@@ -229,6 +249,15 @@ The workflows in `.github/workflows/` reuse `OneSignal/sdk-shared`:
 5. Download the zip from the Release page, open the OneSignal listing in the OpenAI plugin
    portal, and upload the zip as a new version. Directory installs pin to the reviewed
    snapshot, so every release needs a new submission.
+6. Follow the [Grok Build reviewer notes and QA checklist](.github/cursor-release.md).
+   The publisher contact of the
+   [OneSignal listing](https://cursor.com/marketplace/onesignal) asks the marketplace team to
+   re-index and review the release commit. The request gives the listing URL, the source
+   repository, the full commit SHA, the version, a change summary, the test results, and
+   the reviewer notes from that checklist. Confirm that the notes still match the release. The
+   marketplace reviews each update by hand, so a merge or a release here does not change the
+   listing. Keep the last approved commit reachable for a rollback. Submit to each marketplace
+   separately.
 
 The automation needs the org secret `GH_PUSH_TOKEN` granted to this repository. Without it
 the workflows fall back to `github.token`: `ci.yml` does not run on the release PR that

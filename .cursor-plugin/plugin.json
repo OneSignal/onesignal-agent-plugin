@@ -1,0 +1,30 @@
+{
+  "name": "onesignal",
+  "displayName": "OneSignal",
+  "version": "1.3.2",
+  "description": "Use OneSignal to send email, push notifications, and SMS, create in-app messages, build Journeys and segments, compare campaign results, and set up the OneSignal SDK.",
+  "author": {
+    "name": "OneSignal"
+  },
+  "homepage": "https://onesignal.com",
+  "repository": "https://github.com/OneSignal/onesignal-agent-plugin",
+  "license": "MIT",
+  "keywords": [
+    "onesignal",
+    "mcp",
+    "push-notifications",
+    "email",
+    "sms",
+    "in-app-messages",
+    "journeys",
+    "segments",
+    "messaging",
+    "mobile",
+    "sdk-setup"
+  ],
+  "logo": "assets/onesignal-profile.png",
+  "skills": ["skills/", "cursor/skills/"],
+  "rules": "cursor/rules/",
+  "commands": "cursor/commands/",
+  "mcpServers": ".mcp.json"
+}

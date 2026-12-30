@@ -105,8 +105,14 @@ LISTING_URL_FIELDS = ("websiteURL", "supportURL", "privacyPolicyURL", "termsOfSe
 VERSION_FILES = {
     "claude": ".claude-plugin/plugin.json",
     "codex": ".codex-plugin/plugin.json",
+    "cursor": ".cursor-plugin/plugin.json",
+    "cursor_marketplace": ".cursor-plugin/marketplace.json",
     "checkpoint": "scripts/checkpoint.sh",
 }
+
+# The only entries at the top of the bundle. Config, commands, and rules for
+# other hosts stay out.
+BUNDLE_ROOT_ENTRIES = (".codex-plugin", MCP_CONFIG, ASSETS_DIR, "skills")
 
 # Both fragments must appear in every SKILL.md. Together they identify the
 # walk-up rule that makes `<plugin>` resolve in the repository and in the bundle.
@@ -242,13 +248,16 @@ def fenced_code_lines(text):
 # ---------------------------------------------------------------------------
 
 def read_versions(source):
-    """Return the 3 version values; a missing or malformed file reads as None."""
+    """Return the 5 version values; a missing or malformed file reads as None."""
     versions = {}
-    for key in ("claude", "codex"):
+    for key in ("claude", "codex", "cursor", "cursor_marketplace"):
         path = os.path.join(source, VERSION_FILES[key])
         try:
             with open(path, encoding="utf-8") as handle:
-                versions[key] = json.load(handle).get("version")
+                data = json.load(handle)
+                if key == "cursor_marketplace":
+                    data = data.get("metadata")
+                versions[key] = data.get("version")
         except (OSError, ValueError, AttributeError):
             versions[key] = None
     try:
@@ -502,6 +511,14 @@ def check_bundle_manifest(bundle_dir, findings):
 def check_bundle(bundle_dir):
     findings = []
     check_bundle_manifest(bundle_dir, findings)
+    for name in sorted(os.listdir(bundle_dir)):
+        if name not in BUNDLE_ROOT_ENTRIES:
+            findings.append("%s must not ship in the bundle" % name)
+    skills_dir = os.path.join(bundle_dir, "skills")
+    if os.path.isdir(skills_dir):
+        for name in sorted(os.listdir(skills_dir)):
+            if name not in SKILLS:
+                findings.append("skills/%s must not ship in the bundle" % name)
     for skill in SKILLS:
         skill_dir = os.path.join(bundle_dir, "skills", skill)
         skill_md = os.path.join(skill_dir, "SKILL.md")
@@ -571,7 +588,7 @@ def write_zip(bundle_dir, zip_path):
 def copy_source_subset(source, dest):
     """Copy only the parts of the tree the packager reads."""
     os.makedirs(dest)
-    for name in ("skills", "references", "scripts", ASSETS_DIR, ".claude-plugin", ".codex-plugin"):
+    for name in ("skills", "references", "scripts", ASSETS_DIR, ".claude-plugin", ".codex-plugin", ".cursor-plugin"):
         shutil.copytree(os.path.join(source, name), os.path.join(dest, name), ignore=COPY_IGNORE)
     for name in SHARED_ROOT_FILES + (MCP_CONFIG,):
         shutil.copy2(os.path.join(source, name), os.path.join(dest, name))
@@ -642,6 +659,21 @@ def self_test(source):
                 ok = False
             else:
                 print("self-test: bundled Python helpers start under the interpreter -> each --help exits 0")
+
+            leaked = os.path.join(tmp, "good", "bundle-leak")
+            shutil.copytree(good_bundle, leaked)
+            write_text(os.path.join(leaked, "other.json"), "{}\n")
+            os.makedirs(os.path.join(leaked, "skills", "extra"))
+            try:
+                check_bundle(leaked)
+                leaked_findings = []
+            except GateError as error:
+                leaked_findings = error.findings
+            if "other.json must not ship in the bundle" in leaked_findings and "skills/extra must not ship in the bundle" in leaked_findings:
+                print("self-test: config and skills for another host in the bundle -> rejected as expected")
+            else:
+                print("self-test: config and skills for another host in the bundle -> FAIL")
+                ok = False
 
         bad = os.path.join(tmp, "bad-bare-python-call")
         copy_source_subset(source, bad)
@@ -715,8 +747,26 @@ def self_test(source):
         copy_source_subset(source, bad)
         path = os.path.join(bad, VERSION_FILES["checkpoint"])
         write_text(path, re.sub(r'^PLUGIN_VERSION="[^"]*"', 'PLUGIN_VERSION="0.0.0"', read_text(path), count=1, flags=re.M))
-        ok = expect_failure("version mismatch across the 3 files", bad, os.path.join(tmp, "bad-version-mismatch-work"),
+        ok = expect_failure("version mismatch across the 5 files", bad, os.path.join(tmp, "bad-version-mismatch-work"),
                             "version mismatch") and ok
+
+        bad = os.path.join(tmp, "bad-cursor-version")
+        copy_source_subset(source, bad)
+        path = os.path.join(bad, VERSION_FILES["cursor"])
+        manifest = json.loads(read_text(path))
+        manifest["version"] = "0.0.0"
+        write_text(path, json.dumps(manifest, indent=2) + "\n")
+        ok = expect_failure("stale version in the Cursor manifest", bad, os.path.join(tmp, "bad-cursor-version-work"),
+                            ".cursor-plugin/plugin.json=0.0.0") and ok
+
+        bad = os.path.join(tmp, "bad-cursor-marketplace-version")
+        copy_source_subset(source, bad)
+        path = os.path.join(bad, VERSION_FILES["cursor_marketplace"])
+        marketplace = json.loads(read_text(path))
+        marketplace["metadata"]["version"] = "0.0.0"
+        write_text(path, json.dumps(marketplace, indent=2) + "\n")
+        ok = expect_failure("stale version in the Cursor marketplace", bad, os.path.join(tmp, "bad-cursor-marketplace-version-work"),
+                            ".cursor-plugin/marketplace.json=0.0.0") and ok
 
         bad = os.path.join(tmp, "bad-walk-up-marker")
         copy_source_subset(source, bad)

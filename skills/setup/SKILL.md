@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up OneSignal in your codebase by asking "set up OneSignal". Detects the platform/framework from your project, guides you through uploading push credentials, installs and sets up the SDK, then hands off to the verify skill. Use when a developer wants to add, install, integrate, or initialize the OneSignal SDK in a web, iOS, Android, React Native, Expo, Flutter, Cordova/Ionic/Capacitor, or Unity project, says "add push notifications", "install the OneSignal SDK", "integrate OneSignal", or "onboard onto OneSignal", or opens a fresh project with no OneSignal present. Supports one-command invocation, for example "/onesignal:setup app=<APP_ID>".
+description: Add the OneSignal SDK to your codebase by asking "add the OneSignal SDK" or "set up OneSignal". Detects the platform/framework from your project, guides you through uploading push credentials, installs and sets up the SDK, then hands off to the verify skill. Use when a developer wants to add, install, integrate, or initialize the OneSignal SDK in a web, iOS, Android, React Native, Expo, Flutter, Cordova/Ionic/Capacitor, or Unity project, says "add push notifications", "install the OneSignal SDK", "integrate OneSignal", or "onboard onto OneSignal". Do not use when the user only wants to connect or sign in to a OneSignal account. Supports one-command invocation, for example "/onesignal:setup app=<APP_ID>".
 argument-hint: app=<APP_ID>
 allowed-tools:
   - Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/checkpoint.sh *)
@@ -42,7 +42,7 @@ Skip the question only when one of these is already true:
   (that is what the script reads; comment and blank lines around it are fine)
 
 Otherwise ask via the harness's native structured-question tool — `AskUserQuestion` in
-Claude Code, `request_user_input` in Codex; safety contract §14 has the call rules and the
+Claude Code, `request_user_input` in Codex, `AskQuestion` in Grok Build (formerly Cursor); safety contract §14 has the call rules and the
 plain-text fallback for a host that does not list the tool — and **end the turn**. Every later ask in
 this skill that says "structured question" means that same tool. Do not run Step 0, do not
 request network access, and do not run `checkpoint.sh` until the user answers.
@@ -152,7 +152,7 @@ Rules that matter:
 
 ## Invocation arguments (the one-command flow)
 
-The production entry point is **`/onesignal:setup app=<APP_ID>`**. If arguments are present, parse them before Step 0:
+The production entry point is **`/onesignal:setup app=<APP_ID>`** in Claude Code. Other hosts use their own command form, such as `/setup app=<APP_ID>` in Grok Build (formerly Cursor), and the user can also put the same arguments in a plain chat request. If arguments are present, parse them before Step 0:
 
 - `app=` → the OneSignal App ID (public UUID). Use it and skip the Step-2 ask.
 - `token=` (also accept `key=`) → **optional**. Do not ask for it. If present, it is the **app-scoped key** for this app (the setup token from the OneSignal setup page, or an API key). It authenticates the credentials gate (Step 3) and server-side verification — use it in the commands you run. Per the safety contract ("The setup key" section): don't repeat it in your text output or summaries, and never write it into the repo or any committed/client file. If it's a long-lived API key rather than a disposable setup token, add one line to the final summary suggesting they rotate it in Keys & IDs, since chat transcripts persist.
