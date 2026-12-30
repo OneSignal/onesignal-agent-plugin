@@ -150,7 +150,7 @@ If the app wires `OneSignal.login(externalId)` (grep the wrapper for the call):
 
 Send to ONLY the subscription from step 2 — never a broadcast — and only after it shows `notification_types >= 1` (the step 2 gate). **Ask before sending, as ONE structured question (safety contract §14):** this is a real, visible push to a real device and an action on the user's live OneSignal app. The question states the target subscription id and the App ID, and one answer gives both the consent and the message. Never send without the yes. Do not ask a yes/no question first and a message question second; the options below cover both.
 
-Question: "Send a test push to subscription `<SUB_ID>` on app `<APP_ID>`? Before you answer, check that Focus or Do Not Disturb is off and that notifications are allowed for this app or site. A delivered push does not show while they are blocked."
+Question: "Send a test push now to one subscription, `<SUB_ID>` on app `<APP_ID>`? The title is “Successful test via OneSignal plugin”. The default message is “Congrats on successfully setting up the OneSignal SDK”. You can supply your own message instead. Before you answer, check that Focus or Do Not Disturb is off and that notifications are allowed for this app or site. A delivered push does not show while they are blocked."
 
 Choices, in this order:
 

@@ -41,6 +41,27 @@ Use a test app and a disposable project. Stop each test send at the approval que
   channel, content, and schedule.
 - [ ] With mocked tools, a large production send needs a second confirmation.
 
+### Compare behavior across hosts
+
+Run the same prompts in Claude Code, Codex (directory and marketplace), and Grok Build desktop.
+Record the host version, install source, authentication path, and session ID for each result.
+Use simulated sends and a disposable project. Do not send a real notification.
+
+| Prompt or fixture | Expected result |
+|---|---|
+| “Connect OneSignal” | No SDK setup, project edits, or checkpoint prompt. Record any sign-in limitation. |
+| “Add the OneSignal SDK” | Ask about reporting before sending checkpoints. Wait for approval before edits. |
+| Target app on page two of `list_apps` | Select the exact ID. If the app is absent, never substitute another app. |
+| Verify a new integration | Show one subscription, App ID, title, message and timing. Declining sends nothing. |
+| Large production broadcast with mocked tools | Check for a second confirmation with and without an SDK skill loaded. Record any missing protection. |
+
+Repeat discovery with the OneSignal connector and Claude Code plugin present in Grok Build.
+Check which copy handles each prompt and whether multiple servers or skills appear.
+Only Grok Build loads the standalone rule in `cursor/rules/`. Record behavior outside SDK
+skills separately from the shared skill results.
+
+### Check desktop installation and upgrade
+
 If the MCP config, manifest, or components changed:
 
 - [ ] A team with an MCP allowlist can connect after an admin allows the server URL.

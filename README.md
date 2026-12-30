@@ -316,9 +316,10 @@ codex plugin add onesignal@onesignal
 ### After install
 
 - Start a new `codex` session so the plugin's skills are available.
-- Describe what you want ("set up OneSignal in this app"); Codex picks the matching skill. The
-  skills are listed under the `onesignal` namespace: `onesignal:setup`, `onesignal:credentials`,
-  and `onesignal:verify`.
+- Describe what you want ("set up OneSignal in this app") and Codex picks the matching skill.
+  Option A uses the directory's plugin identifier as the namespace. Look for `setup`,
+  `credentials`, or `verify` in the skill picker. Option B uses `onesignal:setup`,
+  `onesignal:credentials`, and `onesignal:verify`.
 - Connect the OneSignal tools once. The 2 install paths differ here:
   - Option A attaches the **OneSignal** connector, the same app as OneSignal's MCP listing in the
     directory. The OneSignal tools arrive through that connector; sign in where Codex asks you to
