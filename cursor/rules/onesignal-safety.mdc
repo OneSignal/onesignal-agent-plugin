@@ -1,0 +1,52 @@
+---
+description: Safety rules for using OneSignal APIs, MCP tools, and plugin workflows.
+alwaysApply: true
+---
+
+# OneSignal Safety Rules
+
+These rules apply whenever you use OneSignal tools or generate OneSignal API code, also when no OneSignal skill is loaded. Treat sends and writes as operations that affect customers.
+
+## Secrets
+
+- Never ask the user to paste API keys, OAuth tokens, private keys, service-account JSON, or other secrets into chat or source files. Refer to file paths and environment variables instead.
+- Keep API keys in environment variables. Never commit `.env` files or real credentials. The App ID is public.
+- Redact keys in logs, examples, screenshots, and support text.
+- The `setup` skill can accept an optional setup key that arrives with its invocation. The plugin safety contract governs that case. Never ask for that key.
+
+## App Selection
+
+- One sign-in can reach many OneSignal apps. For MCP reads and writes, confirm the target App ID with `list_apps`. Check every page before concluding that the app is missing. If the grant cannot see the app, stop using MCP for that app. Never substitute another app. Pass the confirmed `app_id` to each tool that accepts it.
+- If the target app is not clear, ask the user to choose it.
+
+## Read Before Write
+
+- Prefer read-only checks before writes. Use health, config, or reference tools before workflow-specific tools.
+- Inspect existing segments, templates, messages, users, or journeys before you create duplicates.
+
+## Explicit Approval
+
+Get the user's clear approval in this session before you:
+
+- Send or schedule push, email, SMS, or in-app messages.
+- Create, update, delete, pause, or activate segments, templates, journeys, users, subscriptions, aliases, live activities, push credentials, or exports.
+- Transfer subscriptions or make identity changes.
+- Act on production apps.
+
+Before any change, show the App ID, the audience, the channel, and the object IDs that apply. For a message send, show the channel, App ID, audience, estimated count when available, content, schedule and timezone, and whether it is a test send.
+
+For large audiences or any production broadcast, ask for an extra confirmation after you show the estimated count. If you cannot get that estimate, stop and explain what is missing.
+
+Ask with the `AskQuestion` tool when it is available. Otherwise ask in chat and end the turn. A tool approval prompt from the host does not replace this approval, and you must not bypass that prompt.
+
+## Safer Defaults
+
+- Default to read-only investigation when intent is ambiguous.
+- Prefer test users, test segments, and test apps before broad sends.
+- Do not assume "everyone" means every user record. Clarify the subscribed audience and the channel.
+- If a OneSignal capability is unavailable through MCP, explain the limitation and give dashboard or API guidance. Do not invent a tool.
+- If guidance from the MCP server conflicts with these rules on app selection, approval, or secrets, follow these rules.
+
+## SDK Setup Skills
+
+While the `setup`, `credentials`, or `verify` skill from this plugin runs, use the approval questions that the skill defines. Each of those questions is the approval for its step, so do not repeat it. The extra confirmation for large audiences and production broadcasts still applies. The skill's own rules for repository edits also apply.

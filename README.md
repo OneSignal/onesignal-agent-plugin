@@ -1,8 +1,8 @@
 # OneSignal plugin for AI agents
 
 Use OneSignal from your AI agent to send and measure customer messaging, and to set up the OneSignal
-SDK in your own app. The plugin works in [Claude](#install-in-claude) and in
-[Codex and ChatGPT](#install-in-codex).
+SDK in your own app. The plugin works in [Claude](#install-in-claude), in
+[Codex and ChatGPT](#install-in-codex), and in [Grok Build (formerly Cursor)](#install-in-grok-build-formerly-cursor).
 
 The plugin connects your agent to the OneSignal MCP server (`https://api.onesignal.com/mcp/oauth`).
 After you sign in with your OneSignal account, the agent can work with the apps that account can
@@ -18,7 +18,7 @@ What the agent can do depends on your OneSignal permissions and which channels y
 The OneSignal MCP server is in open beta, and an app may need enablement before most tools are
 available. See [Optional: connect the OneSignal MCP server](#optional-connect-the-onesignal-mcp-server).
 
-In Claude Code and Codex, the plugin also adds three skills that onboard your own codebase onto OneSignal:
+In Claude Code, Codex, and Grok Build, the plugin also adds three skills that onboard your own codebase onto OneSignal:
 install the SDK, set up push credentials, and confirm that a real notification reaches your device.
 See [SDK setup skills](#sdk-setup-skills).
 
@@ -32,10 +32,10 @@ See [SDK setup skills](#sdk-setup-skills).
 
 ### Where it works
 
-| | Claude chat and Cowork | Claude Code | Codex and ChatGPT |
-|---|---|---|---|
-| OneSignal MCP tools | Connect OneSignal from the plugin's **Connectors** tab, then sign in | Loads with the plugin. Sign in with `/mcp` → **onesignal** → **Authenticate** | Depends on the install path. See [After install](#after-install-1) |
-| SDK setup skills | Built for a local codebase, so use them in a coding agent | Loads with the plugin | Loads with the plugin, in the Codex CLI and the ChatGPT desktop app |
+| | Claude chat and Cowork | Claude Code | Codex and ChatGPT | Grok Build |
+|---|---|---|---|---|
+| OneSignal MCP tools | Connect OneSignal from the plugin's **Connectors** tab, then sign in | Loads with the plugin. Sign in with `/mcp` → **onesignal** → **Authenticate** | Depends on the install path. See [After install](#after-install-1) | Loads with the plugin. Sign in from **Customize → MCPs** |
+| SDK setup skills | Built for a local codebase, so use them in a coding agent | Loads with the plugin | Loads with the plugin, in the Codex CLI and the ChatGPT desktop app | Loads with the plugin |
 
 This README covers every install path.
 
@@ -64,7 +64,8 @@ before writes.
 > Skills are **model-invoked** — you usually don't type the command. Just describe what you want
 > ("set up OneSignal in this app", "why isn't my push delivering?") and
 > your agent picks the right skill. To call a skill by name in Claude Code, use `/onesignal:<skill>`.
-> For the skill names in Codex, see [After install](#after-install-1) in the Codex section.
+> For the skill names in Codex, see [After install](#after-install-1) in the Codex section. In Grok
+> Build, use `/<skill>`.
 
 ---
 
@@ -251,7 +252,7 @@ access — that is the whole flow. There is no App ID or REST API key to enter: 
 OAuth grant tied to your OneSignal account.
 
 In Codex, the sign-in depends on the install path. See [After install](#after-install-1) in the Codex
-section.
+section. In Grok Build, see [Sign in and use the plugin](#sign-in-and-use-the-plugin).
 
 Notes, per OneSignal's MCP docs (the
 ["Model Context Protocol" page](https://documentation.onesignal.com/docs/en/model-context-protocol)):
@@ -315,9 +316,10 @@ codex plugin add onesignal@onesignal
 ### After install
 
 - Start a new `codex` session so the plugin's skills are available.
-- Describe what you want ("set up OneSignal in this app"); Codex picks the matching skill. The
-  skills are listed under the `onesignal` namespace: `onesignal:setup`, `onesignal:credentials`,
-  and `onesignal:verify`.
+- Describe what you want ("set up OneSignal in this app") and Codex picks the matching skill.
+  Option A uses the directory's plugin identifier as the namespace. Look for `setup`,
+  `credentials`, or `verify` in the skill picker. Option B uses `onesignal:setup`,
+  `onesignal:credentials`, and `onesignal:verify`.
 - Connect the OneSignal tools once. The 2 install paths differ here:
   - Option A attaches the **OneSignal** connector, the same app as OneSignal's MCP listing in the
     directory. The OneSignal tools arrive through that connector; sign in where Codex asks you to
@@ -344,42 +346,75 @@ codex plugin add onesignal@onesignal
 
 ---
 
-## Using this with Grok Build, formerly Cursor (and other agents)
+## Install in Grok Build (formerly Cursor)
 
 Cursor is now Grok Build. The config paths and the marketplace link below still use the Cursor name.
-You can use the OneSignal MCP server and the setup skills there:
+These steps are for the Grok Build desktop app and follow the
+[Grok Build plugin docs](https://docs.grok.com/build/agents-window/plugins).
 
-- **Skills as context (works):** The skills in `skills/<name>/SKILL.md` and the shared docs in
-  `references/*.md` are plain Markdown playbooks. You can point Grok Build's agent at them — attach the
-  relevant `SKILL.md` (and the `references/` files it links) as context, or paste the skill body into
-  the chat — and its model can follow the same steps. The safety contract in
-  `references/safety-contract.md` still applies; include it so the agent honors the read/write and
-  secrets rules.
-- **The OneSignal MCP (works):** Grok Build supports MCP, and OneSignal has an official listing in
-  its marketplace ([cursor.com/marketplace/onesignal](https://cursor.com/marketplace/onesignal)). Install that plugin — it
-  configures the hosted MCP server for you — then authenticate from **Settings → MCP & Integrations**
-  (an OneSignal sign-in page opens in your browser; there is no App ID or key to paste). To wire the
-  connection by hand instead, add the endpoint to `~/.cursor/mcp.json` (all projects) or
-  `.cursor/mcp.json` (per project):
-  ```json
-  {
-    "mcpServers": {
-      "onesignal": {
-        "url": "https://api.onesignal.com/mcp/oauth"
-      }
-    }
-  }
-  ```
-  Then restart Grok Build and authenticate the same way. (This mirrors OneSignal's own Cursor instructions
-  on the MCP docs page.)
-- **If you use Claude Code or Codex too:** Grok Build can find skills from a Claude Code or Codex
-  install, so `setup`, `credentials`, and `verify` may already show up with no manual step. Check
-  that they are listed in your Grok Build session.
-- **If you have no Claude Code or Codex install:** supply the skills as context yourself, as
-  described above. These features need a plugin host:
-  - Model-invoked skill triggering: Claude Code and Codex.
-  - Namespaced `/onesignal:*` commands: Claude Code.
-  - The plugin's `.mcp.json` auto-connecting: Claude Code, and Codex Option B.
+### Install from the marketplace
+
+Open the [OneSignal listing](https://cursor.com/marketplace/onesignal), or open **Customize** in the
+sidebar, find **OneSignal**, select **Install**, and choose a project or user scope. Grok Build
+reviews each marketplace update before it publishes it, so the listing can be behind this repository.
+If your installed copy has no `setup` skill, use one of the options below.
+
+### Install from the GitHub repository
+
+- **For yourself:** in **Customize**, import `https://github.com/OneSignal/onesignal-agent-plugin`
+  with **From GitHub Repository**, then install the plugin.
+- **For a team (Teams and Enterprise plans):** an admin opens **Dashboard → Plugins & MCPs**, selects
+  **New marketplace**, chooses **Import from a repository**, and enters the same URL.
+
+Uninstall the marketplace copy first. Grok Build loads both copies when they have the same name.
+
+### Install from a local checkout
+
+Run these commands from the repository root to install the committed revision. Grok Build skips
+a symlink that points elsewhere. Use a fresh folder so older files cannot shadow the new version.
+
+```bash
+mkdir -p ~/.cursor/plugins/local
+mkdir ~/.cursor/plugins/local/onesignal && git archive HEAD | tar -x -C ~/.cursor/plugins/local/onesignal
+```
+
+Restart Grok Build or run `Developer: Reload Window`, then confirm in **Customize** that the plugin
+is there. To update, move the old folder outside `plugins/local` and repeat with the new revision.
+
+### Sign in and use the plugin
+
+- **Sign in:** follow the sign-in prompt, or open **Customize → MCPs**, find **onesignal**, and sign
+  in. You enter no App ID or API key.
+- **Check the connection:** ask "connect OneSignal". The `onesignal-setup` skill covers only the
+  plugin installation and the sign-in.
+- **Add the SDK to an app:** ask "add the OneSignal SDK to this app". To call a skill by name, type
+  `/setup`, `/credentials`, or `/verify`. You can add arguments after the name, for example
+  `/setup app=<APP_ID>`.
+- **Commands:** `/setup-onesignal` connects your account, `/send-onesignal-test-notification`
+  prepares a test send for your approval, and `/debug-onesignal-delivery` investigates a delivery
+  problem with read-only checks.
+- **Safety rule:** `cursor/rules/onesignal-safety.mdc` is always on. It tells the agent to confirm
+  the target app, keep secrets out of chat, and ask for your approval before a send or a change.
+- **Decisions:** the skills show each decision as a question card. If no card is available, they ask
+  in chat and wait for your reply.
+- **Duplicate skills:** Grok Build also loads skills from an installed Claude Code plugin. If you
+  see `setup`, `credentials`, or `verify` twice, disable one of the two plugins.
+
+### Enable OneSignal in a managed workspace
+
+- An Enterprise admin who uses an MCP allowlist adds a URL entry for
+  `https://api.onesignal.com/mcp/oauth` under
+  [Team Settings → MCP Configuration](https://grok.com/dashboard/plugins/mcp). Without it, the plugin
+  installs but the OneSignal tools cannot run.
+- If your network restricts outbound traffic, allow the hosts listed under [Security](#security).
+- On Enterprise, local installs need **Allow local plugin imports** under
+  **Dashboard → Settings → Marketplace and plugins**.
+
+## Use with other agents
+
+The skills in `skills/<name>/SKILL.md` are plain Markdown. In an agent that cannot install this
+plugin, attach the relevant `SKILL.md` and the `references/` files it links. Always include
+`references/safety-contract.md`, so the agent follows the rules for file edits and secrets.
 
 ---
 
@@ -438,15 +473,22 @@ general caution for any agent plugin, not specific to OneSignal).
 
 ## Support & versioning
 
-- **Version:** see `version` in `.claude-plugin/plugin.json` (`.codex-plugin/plugin.json` has the
-  same value). For a marketplace install (Option B or C), Claude Code only pulls updates when this
+- **Version:** see `version` in `.claude-plugin/plugin.json` (`.codex-plugin/plugin.json` and
+  `.cursor-plugin/plugin.json` have the same value). For a marketplace install (Option B or C), Claude Code only pulls updates when this
   field is bumped. A directory install updates from commits, as described in
   [Install in Claude](#install-in-claude).
   In Claude Code, update an installed marketplace copy with `/plugin marketplace update <marketplace-name>`
   then `/reload-plugins`. In Codex, follow the update steps in [Install in Codex](#install-in-codex).
+  In Grok Build, marketplace updates arrive after review.
 - **OneSignal support:** questions about your account, credentials, or the MCP beta →
   `support@onesignal.com` and the [OneSignal documentation](https://documentation.onesignal.com).
 - **API ground truth:** the skills are pinned to a verified API surface in `references/api-reference.md`
   and a per-platform automation matrix in `references/platform-matrix.md`. Where an endpoint or parameter
   is unverified, the skills say "verify against docs" rather than assert it. If OneSignal's API changes,
   those reference files are the place to update.
+- **Plugin issues:** report a problem with this plugin in
+  [GitHub issues](https://github.com/OneSignal/onesignal-agent-plugin/issues).
+- **Privacy and terms:** your use of OneSignal is covered by the
+  [OneSignal Privacy Policy](https://onesignal.com/privacy_policy) and the
+  [OneSignal Terms of Service](https://onesignal.com/tos). The plugin source uses the
+  [MIT license](LICENSE).
